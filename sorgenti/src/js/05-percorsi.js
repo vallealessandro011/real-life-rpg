@@ -122,6 +122,7 @@ function road(r){
  }).join('')+'</div>'
 }
 function mapView(a,b){
+ RPG.categories(totalsR()).forEach((x,i)=>paths[i][2]=x.livello); // livelli veri, non quelli della partita dimostrativa
  const t=one('#tree'),gs=regions(),g=gs[a],r=g?.branches[b];
  if(!g){
  const list=recentR();
