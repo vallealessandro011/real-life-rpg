@@ -119,7 +119,7 @@ function wireJoin(){
  })
 }
 // livello più alto aperto in una disciplina
-const levelQ=(c,j)=>RPG.skillOpen(c,j).reduce((a,x,i)=>[x].flat().some(Boolean)?i:a,0);
+function levelQ(c,j){return RPG.skillOpen(c,j).reduce((a,x,i)=>[x].flat().some(Boolean)?i:a,0)} // funzione e non costante: serve già alla prima apertura della pagina
 function skillHTML(c,j){ // albero dei cinque livelli: due nel tronco, poi tre rami
  const rami=ramiQ(c,j);if(!rami)return '';
  const n=RPG.skill(c,j),open=RPG.skillOpen(c,j),L=REGOLE.livelliSfida,id=(l,r)=>ID_LIVELLI+c*2000+j*20+l*4+r;
@@ -199,4 +199,4 @@ function setupMotore(){
  const newDay=()=>{if(!document.hidden&&!modal.open&&RPG.today()!==isoToday)location.reload()};
  document.addEventListener('visibilitychange',newDay);setInterval(newDay,60000);
 }
-setupMotore();
+nav();setupMotore();

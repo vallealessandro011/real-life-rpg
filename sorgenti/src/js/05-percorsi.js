@@ -3,7 +3,7 @@ let memory={},reliable=true;
 try{memory=JSON.parse(localStorage.getItem(mapKey))||{}}catch{reliable=false}
 // Quando una categoria riceve discipline nuove, quelle create dal gruppo cambiano posizione: qui si spostano con i loro progressi
 const aggiunteCatalogo=[[2,1,2],[3,3,2],[3,8,2],[4,3,1],[4,4,2],[4,5,1],[4,7,1]]; // [versione, categoria, quante discipline aggiunte in fondo]
-if(RPG.state.catalogo!==4){
+if(RPG.state.catalogo!==REGOLE.versioneCatalogo){
  let create=[];try{create=JSON.parse(localStorage.getItem('realLife.forge.1'))?.jobs||[]}catch{}
  const da=RPG.state.catalogo||1,sposta={},basso=v=>nomeAttuale(v).trim().toLowerCase();
  for(const c of new Set(aggiunteCatalogo.map(v=>v[1]))){
@@ -15,7 +15,7 @@ if(RPG.state.catalogo!==4){
  }
  const slitta=(o,segno)=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>{const [c,j]=k.split(segno);return [sposta[c]&&/^\d+$/.test(j)?c+segno+sposta[c](+j):k,v]}));
  memory=slitta(memory,'_');RPG.state.completate=slitta(RPG.state.completate,':');if(RPG.state.prove)RPG.state.prove=slitta(RPG.state.prove,':');
- RPG.state.nuoviRami=[];RPG.state.catalogo=4;RPG.save();if(Object.keys(memory).length)saveMap()
+ RPG.state.nuoviRami=[];RPG.state.catalogo=REGOLE.versioneCatalogo;RPG.save();if(Object.keys(memory).length)saveMap()
 }
 function saveMap(){try{localStorage.setItem(mapKey,JSON.stringify(memory))}catch{reliable=false}}
 const clock=['minuti',[30,120,300,600]],dayScale=['giorni',[3,7,14,30]];
@@ -138,17 +138,17 @@ function mapView(a,b){
  const t=one('#tree'),gs=regions(),g=gs[a],r=g?.branches[b];
  if(!g){
  const list=recentR();
- t.innerHTML='<div class="row"><h2>'+icon('map')+'Percorsi</h2><a class="textLink routeQ" href="#sfide/segrete">'+icon('chest',22)+'Segrete ›</a></div><div class="box introR"><div class="row"><b class="pair">'+icon('cup')+list.length+' trofei</b><span class="xp">+'+totalsR().reduce((a,b)=>a+b,0)+' XP</span></div><p class="fine">Ogni scalino rivela una sfida segreta. Gli XP vanno al percorso, senza cambiare la classifica.'+(reliable?'':' Salvataggio locale non disponibile.')+'</p></div>'+
+ t.innerHTML='<a class="back" href="#percorsi">‹ Mappa</a><div class="row"><h2>'+icon('map')+'Percorsi</h2><a class="textLink routeQ" href="#sfide/segrete">'+icon('chest',22)+'Segrete ›</a></div><div class="box introR"><div class="row"><b class="pair">'+icon('cup')+list.length+' trofei</b><span class="xp">+'+totalsR().reduce((a,b)=>a+b,0)+' XP</span></div><p class="fine">Ogni scalino rivela una sfida segreta. Gli XP vanno al percorso, senza cambiare la classifica.'+(reliable?'':' Salvataggio locale non disponibile.')+'</p></div>'+
  ambitiQ().map(({nome,sotto,ico,scaffali})=>{const rami=ramiVisti(gs,scaffali);return '<a class="box path" href="#percorsi/'+gs.findIndex(g=>g.c===scaffali[0])+'"><i class="medal">'+icon(ico,33)+'</i><span><strong>'+nome+'</strong><small>'+(sotto?sotto+' · ':'')+rami.length+(rami.length===1?' ramo':' rami')+' · '+rami.reduce((t,r)=>t+info(r).n,0)+' / '+rami.length*4+' traguardi</small></span></a>'}).join('');return
  }
  const zona=ambitoDi(g.c),name=zona.nome;
  if(!r){
- t.innerHTML='<a class="back" href="#percorsi">‹ Tutti i percorsi</a><div class="box root topR">'+icon(zona.ico,34)+'<span><strong>'+name+'</strong><small>'+(zona.sotto||'XP · '+paths[g.sh[2]][0])+'</small></span></div>'+
+ t.innerHTML='<a class="back" href="#percorsi/elenco">‹ Tutti i percorsi</a><div class="box root topR">'+icon(zona.ico,34)+'<span><strong>'+name+'</strong><small>'+(zona.sotto||'XP · '+paths[g.sh[2]][0])+'</small></span></div>'+
  '<div class="grove">'+ramiVisti(gs,zona.scaffali).map(z=>'<a class="box sprout" href="#percorsi/'+z.a+'/'+z.j+'">'+icon(z.ico,28)+'<strong>'+z.label+'</strong><div class="ticks">'+z.goals.map((x,i)=>'<i class="'+(i<info(z).n?'found':'')+'"></i>').join('')+'</div><small>'+(info(z).n===4?'Completato':nf(totalR(z))+' / '+amountR(z,z.goals[info(z).n]))+'</small>'+(z.legacy||!ramiQ(z.c,z.j)?'':'<em class="ramoTag">'+REGOLE.livelliSfida[levelQ(z.c,z.j)].nome+'</em>')+'</a>').join('')+'</div><a class="key full" href="#sfide/ramo/'+g.c+'">Sfide · '+name+' ›</a>';return
  }
  const key=r.key,id=r.cal||'';
- t.innerHTML='<a class="back" href="#percorsi/'+a+'">‹ '+name+'</a>'+road(r);
- if(!r.legacy){t.querySelector('.back').insertAdjacentHTML('afterend',skillHTML(g.c,r.j));wireTest()}
+ t.innerHTML='<div class="row"><a class="back" href="#percorsi/'+a+'">‹ '+name+'</a>'+(r.legacy||!ramiQ(g.c,r.j)?'':'<a class="back" href="#percorsi/mappa/'+g.c+'/'+r.j+'">Vedi sulla mappa ›</a>')+'</div>'+road(r);
+ if(!r.legacy){t.querySelector('.row').insertAdjacentHTML('afterend',skillHTML(g.c,r.j));wireTest()}
  one('#registerR').onclick=()=>setTotal(r);
  all('.revealR').forEach(btn=>btn.onclick=()=>unlockAction(r,+btn.dataset.step));
  t.querySelector('.introR').insertAdjacentHTML('beforeend',sources(r).map(q=>'<a class="textLink" href="#sfide/'+q+'">Sfida · '+formatQ(q)+' ›</a>').join('')+'<a class="textLink" href="#sfide/ramo/'+g.c+(r.legacy?'':'/'+b)+'">'+(r.legacy?'Catalogo · '+name:'Sfide di '+r.label)+' ›</a>');

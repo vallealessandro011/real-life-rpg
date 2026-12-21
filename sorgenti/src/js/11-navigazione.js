@@ -22,7 +22,11 @@ function nav(){syncR();
  }
  world.classList.toggle('centered',page==='profilo');
  one('#skills').inert=page!=='profilo';
- if(page==='percorsi')mapView(a,b);
+ mappa.chiudi();
+ if(page==='percorsi'){
+ const raw=location.hash.split('/')[1];
+ if(raw===undefined||raw==='mappa')mappa.apri(b,Number(location.hash.split('/')[3]));else mapView(a,b)
+ }
  if(page==='sfide'){
  const raw=location.hash.split('/')[1],id=Number(raw);
  if(raw==='segrete')choose(3);
@@ -37,4 +41,4 @@ function nav(){syncR();
  if(page==='sfide'&&tabQ===1)focusQ(Number(location.hash.split('/')[1]));
 }
 all('nav a').forEach(v=>v.onclick=()=>{if(v.hash===location.hash)nav()});
-window.onhashchange=nav;render();nav();
+window.onhashchange=nav;render(); // la prima nav() è in 12-motore-ui.js, quando tutto è pronto

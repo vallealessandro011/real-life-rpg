@@ -14,7 +14,7 @@ shelves[7][4].push(['Primo soccorso','Impara a intervenire in un’emergenza','t
 const nuoviNomi={relax:'Meditazione',artigianato:'Fai da te'},nomeAttuale=x=>nuoviNomi[String(x).trim().toLowerCase()]||x;
 shelves.forEach(s=>s[4].forEach(v=>v[0]=nomeAttuale(v[0])));
 // discipline tolte dal gioco: le vede solo chi ha già dei progressi. Non si cancellano, per non spostare gli identificativi
-const nascosteQ=new Set(Object.entries({1:['Scacchi','Logica'],3:['Cura personale','Emozioni','Valori e scopo'],4:['Città','Natura','Cultura'],
+const nascosteQ=new Set(Object.entries({1:['Scacchi','Logica','Scoperte'],3:['Cura personale','Emozioni','Valori e scopo'],4:['Città','Natura','Cultura'],
  6:['Amicizie','Comunità','Aiuto'],7:['Casa','Organizzazione'],8:['Programmazione','Ricerca','Carriera','Soldi']})
  .flatMap(([c,nomi])=>nomi.map(n=>c+':'+shelves[c][4].findIndex(v=>v[0]===n))));
 const livelliSfide={

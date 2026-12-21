@@ -42,6 +42,7 @@ const REGOLE={
   {nome:'Epico',soglia:0.8,premio:{titolo:true}},
   {nome:'Leggendario',soglia:0.9,premio:{esenzioni:1}},
   {nome:'Mitico',soglia:0.97,premio:{trofeo:true}}],
+ versioneCatalogo:4,          // cresce quando si aggiungono discipline: vedi aggiunteCatalogo in 05-percorsi.js
  categorie:['Mente','Corpo','Esplorazione','Liberarsi dai vizi','Benessere','Creatività'],
  // ---- missioni della base ----
  // Ogni giocatore ha fino a 8 missioni, tutte scelte dalle categorie a cui partecipa:
@@ -565,7 +566,7 @@ const RPG=(()=>{
  function newGame(nome){ // partita vera: si parte da zero, senza dati dimostrativi
   const t=clock();
   state={...fresh(),giocatore:nome,inizio:t,saldoIniziale:0,saldiCategorie:[0,0,0,0,0,0],versioniMissioni:[{dal:t,missioni:[]}],
-   inventario:{scudi:0,esenzioniExtra:0,titoli:[],trofei:[]},equip:[0,0,0,0,0,0,0,0,0,0,0,0],completate:{},puntiDal:t};
+   inventario:{scudi:0,esenzioniExtra:0,titoli:[],trofei:[]},equip:[0,0,0,0,0,0,0,0,0,0,0,0],completate:{},puntiDal:t,catalogo:REGOLE.versioneCatalogo};
   save();return state
  }
  function claimBoss(mese=month(clock())){ // premio del boss, una volta per stagione

@@ -10,6 +10,8 @@ if not parts:
     raise SystemExit('Mancano i sorgenti JavaScript')
 for tag, content in [
     (b'@@CSS@@', (src / 'app.css').read_bytes()),
+    (b'@@MAPPA_CSS@@', (src / 'mappa.css').read_bytes()),
+    (b'@@MAPPA_HTML@@', (src / 'mappa.html').read_bytes()),
     (b'@@SPRITES@@', (src / 'sprites.svg.inc').read_bytes()),
     (b'@@GAME@@', b''.join(p.read_bytes() for p in parts)),
 ]:
