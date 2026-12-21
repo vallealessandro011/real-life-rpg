@@ -125,4 +125,16 @@ test('partita nuova: si parte da zero e le prime missioni valgono da oggi',()=>{
  assert.strictEqual(R.lifetime(),0);assert.strictEqual(R.missionsFor('2026-12-21').length,0);
  R.addMission('lettura');assert.strictEqual(R.missionsFor('2026-12-21').length,1);R.toggle('lettura',true);
  R.addMission('allenamento');assert.strictEqual(R.missionsFor('2026-12-21').length,1);assert.strictEqual(R.missionsFor('2026-12-22').length,2)});
+test('primo giorno: tutte le missioni scelte prima di spuntarne una valgono da oggi',()=>{const {R}=engine('2026-12-21');R.newGame('Ale');
+ ['lettura','lingua','studio'].forEach(t=>assert.strictEqual(R.addMission(t).dal,'2026-12-21'));
+ assert.strictEqual(R.missionsFor('2026-12-21').map(m=>m.punti).join(),'34,33,33');
+ R.changeSlot(2,null);assert.strictEqual(R.missionsFor('2026-12-21').length,2);
+ R.toggle('lettura',true);const xp=R.lifetime();assert.strictEqual(R.addMission('studio').dal,'2026-12-22');assert.strictEqual(R.lifetime(),xp)});
+test('dal secondo giorno le missioni aggiunte valgono da domani',()=>{const {R,set}=engine('2026-12-21');R.newGame('Ale');R.addMission('lettura');
+ set('2026-12-22');assert.strictEqual(R.addMission('lingua').dal,'2026-12-23');assert.strictEqual(R.missionsFor('2026-12-22').length,1)});
+test('salvataggio del primo giorno con missioni finite a domani: tornano in oggi, senza toccare gli XP',()=>{
+ const l=['lettura','lingua'].map((tipo,slot)=>({tipo,slot})),old=R=>R.state.versioniMissioni=[{dal:'2026-12-21',missioni:l.slice(0,1)},{dal:'2026-12-22',missioni:l}];
+ let {R}=engine('2026-12-21');R.newGame('Ale');old(R);R.save();R.load();assert.strictEqual(R.missionsFor('2026-12-21').length,2);
+ ({R}=engine('2026-12-21'));R.newGame('Ale');old(R);R.toggle('lettura',true);R.load();
+ assert.strictEqual(R.missionsFor('2026-12-21').length,1);assert.strictEqual(R.lifetime(),100)});
 console.log(ok+' test superati');

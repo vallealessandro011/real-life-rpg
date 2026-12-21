@@ -433,7 +433,7 @@ const RPG=(()=>{
   try{state=JSON.parse(localStorage.getItem(KEY))}catch{state=null}
   if(!state||state.versione!==3){state=fresh();seedDemo()}
   state.cambi??={};state.completate??={};state.nuoviRami??=[];state.oggetti??={};state.equip??=[0,0,1,0,0,0,0,0,0,0,0,0];state.nuoviOggetti??=[];
-  catchUp();checkItems();state.nuoviOggetti=[];save();return state
+  alignFirstDay();catchUp();checkItems();state.nuoviOggetti=[];save();return state
  }
  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
  function setMissions(missioni,dal=addDays(clock(),1)){ // valgono da domani: niente trucchi a metà giornata
@@ -444,6 +444,14 @@ const RPG=(()=>{
  }
  // ---------- gestione degli 8 spazi della base ----------
  const pending=()=>versionFor(addDays(clock(),1)).missioni.map(m=>({...m}));
+ // primo giorno: finché la base è in costruzione e nessuna missione di oggi è spuntata, le scelte valgono subito
+ function startsToday(){
+  const t=clock();
+  return !state.versioniMissioni.some(v=>v.dal<t&&v.missioni.length)&&!Object.keys(state.giorni[t]?.fatte||{}).length
+ }
+ function alignFirstDay(){ // salvataggi in cui le missioni scelte il primo giorno, dopo la prima, erano finite a domani
+  if(startsToday()&&state.versioniMissioni.some(v=>v.dal>clock()))setMissions(pending(),clock())
+ }
  function plan(){ // missioni di domani, con lo stato dei cambi della stagione
   const used=state.cambi?.[month(clock())]||{};
   return {missioni:missionsFor(addDays(clock(),1)),max:REGOLE.maxMissioni,cambiUsati:used,costo:REGOLE.costoCambio}
@@ -458,9 +466,7 @@ const RPG=(()=>{
   if(list.length>=REGOLE.maxMissioni)return {ok:false,motivo:'Hai già '+REGOLE.maxMissioni+' missioni: sostituiscine una'};
   const slots=new Set(list.map(m=>m.slot));let slot=0;while(slots.has(slot))slot++;
   list.push({tipo,slot});
-  // primo giorno: se oggi la base è ancora vuota, le prime missioni valgono già da oggi
-  const today=clock(),startNow=!versionFor(today).missioni.length&&!Object.keys(state.giorni[today]?.fatte||{}).length;
-  return setMissions(list,startNow?today:undefined)
+  return setMissions(list,startsToday()?clock():undefined)
  }
  function changeCost(slot){return state.cambi?.[month(clock())]?.[slot]?REGOLE.costoCambio:0}
  function changeSlot(slot,tipo){ // tipo nullo = rimuovi. Primo cambio della stagione gratis, poi costa XP
@@ -471,7 +477,7 @@ const RPG=(()=>{
   if(!tipo&&list.length===1)return {ok:false,motivo:'Serve almeno una missione'};
   const cost=changeCost(slot),mm=month(clock());
   if(tipo)list[i]={tipo,slot};else list.splice(i,1);
-  const r=setMissions(list);if(!r.ok)return r;
+  const r=setMissions(list,startsToday()?clock():undefined);if(!r.ok)return r;
   (state.cambi??={})[mm]??={};state.cambi[mm][slot]=true;
   if(cost)add('cambio:'+clock()+':'+slot+':'+state.registro.length,{importo:-cost,tipo:'cambio',stagione:false,nota:'Cambio di una missione della base'});
   save();return {ok:true,costo:cost,dal:r.dal}
@@ -506,7 +512,7 @@ const RPG=(()=>{
   setClock(f){clock=f},today:()=>clock(),iso,addDays,isRest,weekKey,
   step,levelFrom,totalFor,rankOf,points,missionsFor,penaltyOf,toggle,exempt,exemptionsLeft,closeDay,catchUp,
   rawBase,streak,multFor,multOn,creditChallenge,uncreditChallenge,failChallenge,reopenChallenge,completeImpresa,
-  medals,hero,categories,useShield,preview:t=>expand({tipo:t}),plan,joined,addMission,changeSlot,changeCost,branchCount,branchLevel,owns,equipped,bonus,checkItems,grantItem,setEquip,unlockText,effectText,activeEffects,seasonXP,pack,setMissions,lifetime,
+  medals,hero,categories,useShield,preview:t=>expand({tipo:t}),plan,joined,startsToday,addMission,changeSlot,changeCost,branchCount,branchLevel,owns,equipped,bonus,checkItems,grantItem,setEquip,unlockText,effectText,activeEffects,seasonXP,pack,setMissions,lifetime,
   movements:()=>[...state.registro].sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0),
   tierOf:d=>REGOLE.difficolta[d]}
 })();

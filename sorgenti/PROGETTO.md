@@ -50,7 +50,7 @@ Il calendario completo, le missioni giornaliere, i saldi iniziali e lo storico i
 
 Tutti i numeri sono in `REGOLE`, in cima a src/js/00-regole.js: cambiali lì e ricostruisci.
 
-- **Base**: fino a 8 missioni, tutte scelte dalle categorie a cui si partecipa (`REGOLE.missioniTipi`). `REGOLE.baseComune` permette di aggiungere missioni uguali per tutti, per ora è vuota. I pesi dividono sempre 100 XP. Le modifiche valgono dal giorno dopo.
+- **Base**: fino a 8 missioni, tutte scelte dalle categorie a cui si partecipa (`REGOLE.missioniTipi`). `REGOLE.baseComune` permette di aggiungere missioni uguali per tutti, per ora è vuota. I pesi dividono sempre 100 XP. Le modifiche valgono dal giorno dopo e in Oggi compaiono sotto «Da domani». Eccezione: il primo giorno di gioco, finché nessuna missione è spuntata, tutte le scelte valgono subito (`RPG.startsToday()`).
 - **Penalità**: una missione mancata in un giorno feriale toglie il 25% del suo valore alla chiusura della giornata. Le giornate passate si chiudono da sole all’apertura dell’app.
 - **Weekend ed esenzioni**: niente penalità. Esenzioni con motivo scritto, 4 al mese (più quelle vinte con i pacchi).
 - **Serie**: un giorno è valido dal 50% della base. Weekend ed esenzioni non la interrompono. Moltiplicatore sui guadagni ×1,1 / ×1,25 / ×1,5 a 7 / 30 / 100 giorni, calcolato a inizio giornata.

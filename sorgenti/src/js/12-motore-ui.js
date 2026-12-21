@@ -42,9 +42,16 @@ function paintDay(){
  else if(g?.esenzione)line='Giornata esentata · '+g.esenzione+'. Nessuna penalità, la serie non si interrompe.';
  else if(RPG.isRest(t))line='Weekend: niente penalità, ogni missione fatta è XP in più.';
  else line=risk?'Se a mezzanotte restano missioni da fare: −'+risk+' XP.':'Base completata: nessuna penalità oggi.';
- box.innerHTML='<p class="fine">'+line+(k>1?' Serie attiva: guadagni '+fmtK(k)+'.':'')+'</p><div class="dayKeys"><button class="key" id="exemptBtn"'+(g?.esenzione||RPG.isRest(t)?' disabled':'')+'>Esenzione · '+RPG.exemptionsLeft()+'</button><button class="key" id="missionsBtn">La mia base</button><button class="key" id="ledgerBtn">Registro XP</button></div>';
+ box.innerHTML='<p class="fine">'+line+(k>1?' Serie attiva: guadagni '+fmtK(k)+'.':'')+'</p><div class="dayKeys"><button class="key" id="exemptBtn"'+(g?.esenzione||RPG.isRest(t)?' disabled':'')+'>Esenzione · '+RPG.exemptionsLeft()+'</button><button class="key" id="missionsBtn">La mia base</button><button class="key" id="ledgerBtn">Registro XP</button></div>'+nextBaseHTML(ms);
  one('#exemptBtn').onclick=openExempt;one('#missionsBtn').onclick=openBase;one('#ledgerBtn').onclick=openLedger;
 }
+
+function nextBaseHTML(oggi){ // missioni già scelte che partono domani, con i punti ricalcolati
+ const p=RPG.plan().missioni,ids=new Set(oggi.map(m=>m.id));
+ if(p.length===oggi.length&&p.every(m=>ids.has(m.id)))return '';
+ return '<div class="nextBase"><h3>Da domani</h3><p class="fine">I 100 XP si dividono tra tutte le missioni della base.</p>'+p.map(m=>'<div class="baseRow">'+icon(m.icona||'flag',22)+'<span><strong>'+cleanQ(m.nome)+'</strong>'+(ids.has(m.id)?'':'<small>Nuova</small>')+'</span><b class="xp">+'+m.punti+' XP</b></div>').join('')+'</div>'
+}
+const dalTxt=()=>RPG.startsToday()?'da oggi':'da domani';
 
 function openExempt(){
  show('shield','Esenzione','Per oggi niente penalità e la serie resta intatta. Ne restano '+RPG.exemptionsLeft()+' questo mese. Scegli il motivo: il gruppo vedrà solo che la giornata è esentata.',
@@ -66,20 +73,21 @@ function shelfName(c){return c===null||c===undefined?'Comune':shelves[c][0]}
 function costTxt(slot){const c=RPG.changeCost(slot);return c?'costa '+c+' XP':'gratis'}
 function openBase(){
  const p=RPG.plan();
- show('flag','La tua base','Fino a '+p.max+' missioni, scelte dalle categorie a cui partecipi: valgono sempre 100 XP in tutto. Riempire uno spazio libero è gratis. Ogni spazio si può cambiare o liberare gratis una volta a stagione, poi costa '+p.costo+' XP. Le modifiche valgono da domani.');
+ show('flag','La tua base','Fino a '+p.max+' missioni, scelte dalle categorie a cui partecipi: valgono sempre 100 XP in tutto. Riempire uno spazio libero è gratis. Ogni spazio si può cambiare o liberare gratis una volta a stagione, poi costa '+p.costo+' XP. Le modifiche valgono '+dalTxt()+'.');
  const box=document.createElement('div');box.className='baseList';
  box.innerHTML=p.missioni.map(m=>'<div class="baseRow"><span><strong></strong><small>'+shelfName(m.scaffale)+' · '+m.punti+' XP'+(m.prossimo!==undefined?' · cresce con il livello':'')+'</small></span><button class="textLink" data-swap="'+m.slot+'">Cambia</button><button class="textLink red" data-drop="'+m.slot+'"'+(p.missioni.length<2?' disabled':'')+'>Rimuovi</button></div>').join('')+
   (p.missioni.length<p.max?'<button class="key full" id="addBase">+ Aggiungi missione ('+p.missioni.length+' / '+p.max+')</button>':'<p class="fine">Base piena: cambia una missione per sceglierne un’altra.</p>');
  box.querySelectorAll('.baseRow strong').forEach((el,i)=>el.textContent=p.missioni[i].nome);
  modal.insertBefore(box,one('dialog .close'));
- box.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{const slot=+b.dataset.swap;chooseMission('Cambia missione','Il cambio '+costTxt(slot)+' e vale da domani.',t=>done(RPG.changeSlot(slot,t)))});
- box.querySelectorAll('[data-drop]').forEach(b=>b.onclick=()=>{const slot=+b.dataset.drop;modal.close();show('flag','Rimuovi missione','Liberi lo spazio da domani. Il cambio '+costTxt(slot)+'.',[['Rimuovi',()=>done(RPG.changeSlot(slot,null))]])});
- one('#addBase')&&(one('#addBase').onclick=()=>chooseMission('Aggiungi missione','Entra nella base da domani.',t=>done(RPG.addMission(t))));
+ box.querySelectorAll('[data-swap]').forEach(b=>b.onclick=()=>{const slot=+b.dataset.swap;chooseMission('Cambia missione','Il cambio '+costTxt(slot)+' e vale '+dalTxt()+'.',t=>done(RPG.changeSlot(slot,t)))});
+ box.querySelectorAll('[data-drop]').forEach(b=>b.onclick=()=>{const slot=+b.dataset.drop;modal.close();show('flag','Rimuovi missione','Liberi lo spazio '+dalTxt()+'. Il cambio '+costTxt(slot)+'.',[['Rimuovi',()=>done(RPG.changeSlot(slot,null))]])});
+ one('#addBase')&&(one('#addBase').onclick=()=>chooseMission('Aggiungi missione','Entra nella base '+dalTxt()+'.',t=>done(RPG.addMission(t))));
 }
 function done(r){
- modal.close();if(r.ok&&r.dal===RPG.today()){mountBase();score()}
+ modal.close();if(r.ok){if(r.dal===RPG.today())mountBase();score()}
  if(!r.ok){show('lock','Non è possibile',r.motivo);return}
- show('cup','Base aggiornata',(r.dal===RPG.today()?'La missione è già in Oggi.':'Le modifiche valgono da domani.')+(r.costo?' Cambio pagato: −'+r.costo+' XP.':''),[['Rivedi la base',openBase]]);paintHero();
+ const n=RPG.plan().missioni.length;
+ show('cup','Base aggiornata',(r.dal===RPG.today()?'Le modifiche sono già in Oggi.':'Le modifiche valgono da domani: le trovi in Oggi, sotto «Da domani».')+' I 100 XP si dividono tra '+(n===1?'la tua unica missione':'le tue '+n+' missioni')+'.'+(r.costo?' Cambio pagato: −'+r.costo+' XP.':''),[['Rivedi la base',openBase]]);paintHero();
  if(location.hash.startsWith('#sfide'))picker()
 }
 function chooseMission(title,info,pick){
@@ -92,11 +100,11 @@ function chooseMission(title,info,pick){
  modal.insertBefore(box,one('dialog .close'))
 }
 function joinBoxHTML(c){
- const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>REGOLE.missioniTipi[t].scaffale===c);
+ const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),oggi=new Set(RPG.missionsFor(RPG.today()).map(m=>m.tipo)),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>REGOLE.missioniTipi[t].scaffale===c);
  if(!tipi.length)return '';
  const inCat=tipi.some(t=>mine.has(t)),full=p.missioni.length>=p.max;
- return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+shelves[c][0]+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce con il livello di '+paths[shelves[c][2]][0]+'. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi da domani e da subito puoi iscriverti alle sfide di '+shelves[c][0]+'.')+'</p>'+
-  tipi.map(t=>{const m=RPG.preview(t),inB=mine.has(t);return '<div class="baseRow"><span><strong>'+cleanQ(m.nome)+'</strong><small>'+(m.prossimo!==undefined?'Prossimo traguardo: '+cleanQ(REGOLE.missioniTipi[t].nome.replace('{v}',Number(m.prossimo).toLocaleString('it-IT')))+' · ogni '+REGOLE.livelliPasso+' livelli':'Traguardo fisso')+'</small></span>'+(inB?'<b class="xp">Nella base</b>':'<button class="key" data-join="'+t+'">'+(full?'Sostituisci':'Partecipa')+'</button>')+'</div>'}).join('')+'</div>'
+ return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+shelves[c][0]+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce con il livello di '+paths[shelves[c][2]][0]+'. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi '+dalTxt()+' e da subito puoi iscriverti alle sfide di '+shelves[c][0]+'.')+'</p>'+
+  tipi.map(t=>{const m=RPG.preview(t),inB=mine.has(t);return '<div class="baseRow"><span><strong>'+cleanQ(m.nome)+'</strong><small>'+(m.prossimo!==undefined?'Prossimo traguardo: '+cleanQ(REGOLE.missioniTipi[t].nome.replace('{v}',Number(m.prossimo).toLocaleString('it-IT')))+' · ogni '+REGOLE.livelliPasso+' livelli':'Traguardo fisso')+'</small></span>'+(inB?'<b class="xp">'+(oggi.has(t)?'Nella base':'Da domani')+'</b>':'<button class="key" data-join="'+t+'">'+(full?'Sostituisci':'Partecipa')+'</button>')+'</div>'}).join('')+'</div>'
 }
 function wireJoin(){
  all('[data-join]').forEach(b=>b.onclick=()=>{
