@@ -53,8 +53,8 @@ const rates=[15,30,60],losses=[5,15,30],tiers=['Facile','Media','Difficile'],cat
 ];
 shelves.forEach((s,c)=>s[4].forEach(([label,name,unit,...goals],j)=>goals.forEach((qty,d)=>catalogue.push({id:catalogue.length,c,j,d,name,qty,unit}))));
 
-// Rami delle sfide: ogni disciplina ha sfide esclusive che si aprono completando sfide della stessa disciplina
-// (Ramo II dopo 3, Ramo III dopo 8: vedi REGOLE.rami). Sono visibili solo a chi ha aperto il ramo.
+// Vecchi rami: non si vedono più nel catalogo (ora ci sono i livelli di 02-livelli.js), ma restano per non spostare gli identificativi
+// delle sfide già salvate e di quelle create dal gruppo.
 const ramiSpeciali={
  'Corsa':['Ripetute: alterna 1 minuto veloce e 2 lenti','Lungo lento in una sola uscita','Corsa in salita o su sterrato'],
  'Nuoto':['Nuota alternando gli stili','Nuota senza pause','Tecnica: virate e respirazione bilaterale'],

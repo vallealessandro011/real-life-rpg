@@ -1,6 +1,12 @@
 const mapKey='realLife.progression.1',baseOrder=[1,0,4,5,3,2],points=[15,30,60,100],bonus=[10,20,30,50],metals=['Bronzo','Argento','Oro','Cristallo'];
 let memory={},reliable=true;
 try{memory=JSON.parse(localStorage.getItem(mapKey))||{}}catch{reliable=false}
+// Mente ha due discipline nuove (posizioni 5 e 6): quelle create dal gruppo slittano di due, con i loro progressi
+if(RPG.state.catalogo!==2){
+ const slitta=(o,re,f)=>Object.fromEntries(Object.entries(o).map(([k,v])=>{const m=k.match(re);return [m&&+m[1]>=5?f(+m[1]+2):k,v]}));
+ memory=slitta(memory,/^1_(\d+)$/,n=>'1_'+n);RPG.state.completate=slitta(RPG.state.completate,/^1:(\d+)$/,n=>'1:'+n);
+ RPG.state.nuoviRami=[];RPG.state.catalogo=2;RPG.save();if(Object.keys(memory).length)saveMap()
+}
 function saveMap(){try{localStorage.setItem(mapKey,JSON.stringify(memory))}catch{reliable=false}}
 const clock=['minuti',[30,120,300,600]],dayScale=['giorni',[3,7,14,30]];
 const specs={
@@ -12,7 +18,7 @@ const specs={
 };
 const actions=[
  ['disegna una mappa del tuo percorso','prova una tecnica che conosci e descrivila','studia una via e disegnane le prese','pianifica un itinerario panoramico','fotografa tre dettagli lungo un percorso','inventa un esercizio da fare in squadra','disegna la sequenza della tua routine','crea una sequenza di otto passi','spiega una regola dello sport che pratichi'],
- ['scrivi un breve riassunto','analizza una posizione','registra un breve dialogo','crea una scheda con cinque domande','inventa un enigma con soluzione'],
+ ['scrivi un breve riassunto','analizza una posizione','registra un breve dialogo','crea una scheda con cinque domande','inventa un enigma con soluzione','spiega in cinque righe una cosa che non sapevi','registra un intervento di due minuti'],
  ['dipingi un paesaggio usando solo tre colori','scrivi una storia di cento parole','disegna un oggetto senza staccare la matita','componi una melodia di quattro battute','realizza un trittico fotografico'],
  ['prepara una routine essenziale con ciò che hai già','crea una breve playlist rilassante','scrivi una lettera al tuo io futuro','progetta una serata senza schermi'],
  ['disegna la mappa di un quartiere','annota tre specie che hai osservato','racconta la storia di un luogo in cinque righe'],
@@ -45,12 +51,12 @@ function sources(r){
 }
 function automatic(r){
  if(r.cal?.startsWith('cal')&&r.unit==='giorni')return Math.max(info(r).calendar||0,Object.values(records[+r.cal[3]]).filter(x=>x===1).length);
- return sources(r).reduce((sum,id)=>sum+(Q(id).unit.toLowerCase()===r.unit.toLowerCase()?valueQ(id):0),0)
+ return sources(r).reduce((sum,id)=>sum+(Q(id).parti?partQ(id).reduce((a,v,i)=>a+(Q(id).parti[i].u===r.unit.toLowerCase()?v:0),0):Q(id).unit.toLowerCase()===r.unit.toLowerCase()?valueQ(id):0),0)
 }
 function totalR(r){return Math.round((info(r).extra+automatic(r))*100)/100}
 const nf=x=>x.toLocaleString('it-IT',{maximumFractionDigits:2});
 function amountR(r,x){
- const singles={libri:'libro',lingue:'lingua',giorni:'giorno',partite:'partita',sessioni:'sessione',minuti:'minuto'};
+ const singles={libri:'libro',lingue:'lingua',giorni:'giorno',partite:'partita',sessioni:'sessione',minuti:'minuto',temi:'tema',interventi:'intervento'};
  return nf(x)+' '+(x===1&&Object.hasOwn(singles,r.unit)?singles[r.unit]:r.unit)
 }
 function prizeR(r,i){return r.recipe?.[2]?.[i]||r.label+' · '+metals[i]}
@@ -125,11 +131,11 @@ function mapView(a,b){
  const [name,n,path]=g.sh;
  if(!r){
  t.innerHTML='<a class="back" href="#percorsi">‹ Tutti i percorsi</a><div class="box root topR">'+icon(n,34)+'<span><strong>'+name+'</strong><small>'+(a<6?level(paths[a]):'XP · '+paths[path][0])+'</small></span></div>'+
- '<div class="grove">'+g.branches.map(z=>'<a class="box sprout" href="#percorsi/'+a+'/'+z.j+'">'+icon(z.ico,28)+'<strong>'+z.label+'</strong><div class="ticks">'+z.goals.map((x,i)=>'<i class="'+(i<info(z).n?'found':'')+'"></i>').join('')+'</div><small>'+(info(z).n===4?'Completato':nf(totalR(z))+' / '+amountR(z,z.goals[info(z).n]))+'</small>'+(z.legacy?'':'<em class="ramoTag">'+REGOLE.rami[RPG.branchLevel(g.c,z.j)-1].nome+'</em>')+'</a>').join('')+'</div><a class="key full" href="#sfide/ramo/'+g.c+'">Sfide · '+name+' ›</a>';return
+ '<div class="grove">'+g.branches.filter(z=>z.legacy||!hiddenQ(z.c,z.j)||info(z).n||totalR(z)).map(z=>'<a class="box sprout" href="#percorsi/'+a+'/'+z.j+'">'+icon(z.ico,28)+'<strong>'+z.label+'</strong><div class="ticks">'+z.goals.map((x,i)=>'<i class="'+(i<info(z).n?'found':'')+'"></i>').join('')+'</div><small>'+(info(z).n===4?'Completato':nf(totalR(z))+' / '+amountR(z,z.goals[info(z).n]))+'</small>'+(z.legacy||!ramiQ(g.c,z.j)?'':'<em class="ramoTag">'+REGOLE.livelliSfida[levelQ(g.c,z.j)].nome+'</em>')+'</a>').join('')+'</div><a class="key full" href="#sfide/ramo/'+g.c+'">Sfide · '+name+' ›</a>';return
  }
  const key=r.key,id=r.cal||'';
  t.innerHTML='<a class="back" href="#percorsi/'+a+'">‹ '+name+'</a>'+road(r);
- if(!r.legacy)t.insertAdjacentHTML('beforeend',ramiInfoHTML(g.c,r.j,true));
+ if(!r.legacy){t.querySelector('.back').insertAdjacentHTML('afterend',skillHTML(g.c,r.j));wireTest()}
  one('#registerR').onclick=()=>setTotal(r);
  all('.revealR').forEach(btn=>btn.onclick=()=>unlockAction(r,+btn.dataset.step));
  t.querySelector('.introR').insertAdjacentHTML('beforeend',sources(r).map(q=>'<a class="textLink" href="#sfide/'+q+'">Sfida · '+formatQ(q)+' ›</a>').join('')+'<a class="textLink" href="#sfide/ramo/'+g.c+(r.legacy?'':'/'+b)+'">'+(r.legacy?'Catalogo · '+name:'Sfide di '+r.label)+' ›</a>');

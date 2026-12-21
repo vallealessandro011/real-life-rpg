@@ -80,8 +80,11 @@ const REGOLE={
  },
  // ---- boss del mese: obiettivo comune del gruppo in XP di stagione ----
  boss:{nome:'Spettro glaciale',xpPerGiocatore:2000,premio:{scudi:1}},
- // ---- rami delle sfide ----
- rami:[{nome:'Ramo I',serve:0},{nome:'Ramo II · Avanzato',serve:3},{nome:'Ramo III · Maestria',serve:8}],
+ // ---- livelli delle sfide ----
+ // serve = settimane completate a quel livello per aprire il successivo. Dal terzo livello (indice 2) ci sono tre rami.
+ livelliSfida:[{nome:'Principiante',xp:15,pen:5,serve:2},{nome:'Base',xp:30,pen:15,serve:3},{nome:'Intermedio',xp:45,pen:20,serve:4},
+  {nome:'Avanzato',xp:60,pen:30,serve:6},{nome:'Esperto',xp:90,pen:45,serve:0}],
+ maxSfide:5,                  // sfide in classifica per settimana
  // ---- oggetti dell'Armadio con effetti ----
  // effetto.tipo: xp (missioni e sfide), sfide (solo sfide), penalita (riduce le penalità),
  // traguardi (XP delle medaglie). cat null = tutte le categorie.
@@ -524,16 +527,39 @@ const RPG=(()=>{
  }
 
  // ---------- rami delle sfide ----------
- function branchCount(c,j){return (state.completate?.[c+':'+j]||[]).length}
- function branchLevel(c,j){const n=branchCount(c,j);return REGOLE.rami.filter(r=>n>=r.serve).length}
+ // Le sfide a livelli hanno identificativi da ID_LIVELLI in su: le ultime due cifre in base 20 dicono livello e ramo.
+ const ID_LIVELLI=10000;
+ function skill(c,j){ // settimane completate per livello (dal terzo in poi, per ramo)
+  const n=[0,0,[0,0,0],[0,0,0],[0,0,0]];let altre=0;
+  for(const k of state.completate?.[c+':'+j]||[]){
+   const id=Number(k.split(':')[2]);
+   if(id>=ID_LIVELLI){const x=(id-ID_LIVELLI)%20,l=x>>2;if(l<2)n[l]++;else n[l][x&3]++}else altre++
+  }
+  // le sfide del vecchio catalogo e quelle create dal gruppo valgono per i primi due livelli
+  for(const l of [0,1])while(altre>0&&n[l]<REGOLE.livelliSfida[l].serve){n[l]++;altre--}
+  return n
+ }
+ function skillOpen(c,j){ // livelli aperti, nella stessa forma: [vero, vero, [ramo, ramo, ramo], …]
+  const n=skill(c,j),serve=l=>REGOLE.livelliSfida[l].serve,rami=[0,1,2];
+  const iniziato=r=>n[2][r]+n[3][r]+n[4][r]>0,dentro=rami.some(iniziato); // dentro: ha già completato una sfida Intermedio
+  const altri=!dentro||rami.some(r=>n[2][r]>=serve(2)); // il secondo ramo si apre quando il primo arriva ad Avanzato
+  const base=n[0]>=serve(0)||n[1]>=serve(1)||dentro,bivio=n[1]>=serve(1)||dentro;
+  const due=rami.map(r=>bivio&&(altri||iniziato(r))),tre=rami.map(r=>n[2][r]>=serve(2)),quattro=rami.map(r=>tre[r]&&n[3][r]>=serve(3));
+  return [true,base,due,tre,quattro]
+ }
+ // prova d'ingresso: una sola volta per disciplina si può tentare subito una sfida Intermedio, senza penalità
+ const testAvailable=(c,j)=>!state.prove?.[c+':'+j]&&!skillOpen(c,j)[2].some(Boolean);
+ function startTest(c,j,id){if(!testAvailable(c,j))return false;(state.prove??={})[c+':'+j]={id,settimana:weekKey(clock())};save();return true}
+ function dropTest(c,j,id){if(state.prove?.[c+':'+j]?.id===id){delete state.prove[c+':'+j];save()}}
+ const isTest=(c,j,id,settimana=weekKey(clock()))=>{const p=state.prove?.[c+':'+j];return !!p&&p.id===id&&p.settimana===settimana};
  function noteCompletion(c,j,key,add){
   if(c===undefined||j===undefined)return;
-  const k=c+':'+j,before=branchLevel(c,j);
+  const k=c+':'+j,before=skillOpen(c,j).flat();
   (state.completate??={})[k]??=[];
   if(add){if(!state.completate[k].includes(key))state.completate[k].push(key)}
   else state.completate[k]=state.completate[k].filter(x=>x!==key);
-  const after=branchLevel(c,j);
-  if(after>before)state.nuoviRami=[...(state.nuoviRami||[]),{c,j,livello:after}]
+  const nuovi=skillOpen(c,j).flat().map((x,i)=>x&&!before[i]?i:-1).filter(i=>i>=0); // 0-1 tronco, poi tre rami per livello
+  if(nuovi.length)state.nuoviRami=[...(state.nuoviRami||[]),{c,j,livello:nuovi[0]<2?nuovi[0]:2+Math.floor((nuovi[0]-2)/3)}]
  }
 
  function newGame(nome){ // partita vera: si parte da zero, senza dati dimostrativi
@@ -552,7 +578,7 @@ const RPG=(()=>{
   setClock(f){clock=f},today:()=>clock(),iso,addDays,isRest,weekKey,
   step,levelFrom,totalFor,rankOf,points,missionsFor,penaltyOf,toggle,exempt,exemptionsLeft,closeDay,catchUp,
   rawBase,streak,multFor,multOn,creditChallenge,uncreditChallenge,failChallenge,reopenChallenge,completeImpresa,chooseImpresa,impresaAperta,
-  medals,hero,categories,useShield,preview:t=>expand({tipo:t}),plan,joined,startsToday,addMission,changeSlot,changeCost,branchCount,branchLevel,owns,equipped,bonus,checkItems,grantItem,setEquip,unlockText,effectText,activeEffects,seasonXP,pack,setMissions,lifetime,
+  medals,hero,categories,useShield,preview:t=>expand({tipo:t}),plan,joined,startsToday,addMission,changeSlot,changeCost,ID_LIVELLI,skill,skillOpen,testAvailable,startTest,dropTest,isTest,owns,equipped,bonus,checkItems,grantItem,setEquip,unlockText,effectText,activeEffects,seasonXP,pack,setMissions,lifetime,
   movements:()=>[...state.registro].sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0),
   tierOf:d=>REGOLE.difficolta[d]}
 })();

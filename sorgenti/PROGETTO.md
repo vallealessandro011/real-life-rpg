@@ -20,7 +20,8 @@ I file in src/js sono concatenati in ordine alfabetico in un unico script classi
 |---|---|
 | 00-regole.js | REGOLE (tutti i numeri del gioco) e RPG, il motore: base, sfide, serie, livelli, cancelli, decadimento, scudi, medaglie, stagioni e pacchi. Nessun accesso al DOM |
 | 01-oggi.js | Dialoghi, missioni, calendario, dashboard(), score(), paths |
-| 02-catalogo.js | shelves, catalogue, difficoltà e tariffe |
+| 02-catalogo.js | shelves, vecchio catalogo e tariffe delle sfide create dal gruppo |
+| 02-livelli.js | Sfide a cinque livelli e rami, discipline nascoste |
 | 03-sfide.js | saveQ(), loadQ(), picker(), choose(), budget(), iscrizioni |
 | 04-obiettivi.js | drawGoals() e obiettivi liberi |
 | 05-percorsi.js | regions(), mapView(), syncR(), secretList(), soglie e premi |
@@ -54,7 +55,7 @@ Tutti i numeri sono in `REGOLE`, in cima a src/js/00-regole.js: cambiali lì e r
 - **Penalità**: una missione mancata in un giorno feriale toglie il 25% del suo valore alla chiusura della giornata. Le giornate passate si chiudono da sole all’apertura dell’app.
 - **Weekend ed esenzioni**: niente penalità. Esenzioni con motivo scritto, 4 al mese (più quelle vinte con i pacchi).
 - **Serie**: un giorno è valido dal 50% della base. Weekend ed esenzioni non la interrompono. Moltiplicatore sui guadagni ×1,1 / ×1,25 / ×1,5 a 7 / 30 / 100 giorni, calcolato a inizio giornata.
-- **Sfide**: Facile +15/−5, Media +30/−15, Difficile +60/−30, Epica +300/−100. Una per disciplina. Al massimo 150 XP al giorno dalle sfide in classifica. La settimana si chiude da sola domenica a mezzanotte (`rollWeek()` in 03-sfide.js): le mancate tolgono XP, i progressi passano ai Percorsi e le iscrizioni si azzerano. Chi si iscrive con meno di metà settimana davanti vede un avviso rosso (`lateQ()`). Le personali non entrano in classifica e non hanno penalità.
+- **Sfide**: cinque livelli, Principiante +15/−5, Base +30/−15, Intermedio +45/−20, Avanzato +60/−30, Esperto +90/−45 (`REGOLE.livelliSfida`). Una per disciplina, al massimo 5 a settimana (`REGOLE.maxSfide`). Al massimo 150 XP al giorno dalle sfide in classifica. La settimana si chiude da sola domenica a mezzanotte (`rollWeek()` in 03-sfide.js): le mancate tolgono XP, i progressi passano ai Percorsi e le iscrizioni si azzerano. Chi si iscrive con meno di metà settimana davanti vede un avviso rosso (`lateQ()`). Le personali non entrano in classifica e non hanno penalità.
 - **Livelli**: il salto dal livello L al successivo costa 20 × L^1,5 XP. Ranghi ogni 10 livelli. Ogni categoria ha un livello suo (10 × L^1,5).
 - **Cancelli**: il livello 20 richiede un’Impresa a scelta tra quelle di `REGOLE.imprese` (almeno una per categoria). Si sceglie (`state.impresaScelta`), si completa una volta sola per cancello e vale +300 XP. Chi aveva già completato la Mezza maratona ha il cancello aperto. Altri cancelli si aggiungono in `REGOLE.cancelli` e `REGOLE.imprese`.
 - **Decadimento**: dal 4º giorno feriale consecutivo senza missioni, −5% del salto di livello al giorno, mai sotto l’inizio del rango. Non tocca la classifica.
@@ -83,8 +84,11 @@ Gli oggetti sono in `REGOLE.oggetti` (chiave `slot:variante` dell’Armadio). Og
 
 - **Partecipare a una categoria** (Sfide → categoria → riquadro «Partecipa») vuol dire avere almeno una sua missione quotidiana nella base. Solo così ci si può iscrivere alle sfide di quella categoria. Il traguardo ({v} in `missioniTipi`) sale ogni 5 livelli della categoria: per esempio Lettura 10 → 15 → 20 → 30 → 45 minuti.
 - **La mia base** (in Oggi) mostra gli 8 spazi. Ogni spazio si cambia o si rimuove gratis una volta per stagione, poi costa 50 XP (`REGOLE.costoCambio`). Le aggiunte negli spazi liberi sono gratuite.
-- **Rami**: ogni disciplina del catalogo ha tre rami (`REGOLE.rami`). Il Ramo I è il catalogo normale; il Ramo II si apre con 3 sfide completate della disciplina, il Ramo III con 8. Ogni ramo aperto mostra sfide esclusive (in `02-catalogo.js`, campo `ramo`) visibili solo a chi l’ha aperto. Quando si apre un ramo compare un avviso con i collegamenti a Sfide e Percorsi.
-- In Percorsi ogni disciplina mostra il suo ramo attuale e il riquadro «Rami di …» con le sfide esclusive aperte.
+- **Livelli e rami**: i testi sono in `02-livelli.js`. Ogni sfida è fatta di parti («2 uscite tranquille + 1 uscita da 5 km») e si completa quando tutte lo sono; `recordsQ[id]` contiene una quantità per parte. Un livello si apre con 2, 3, 4 e 6 settimane completate di quello prima. Dall'Intermedio ci sono tre rami: si comincia da uno, gli altri si aprono quando il primo arriva ad Avanzato. `RPG.skill()` conta le settimane e `RPG.skillOpen()` dice cosa è aperto, leggendo solo `state.completate`.
+- **Identificativi**: 10000 + categoria × 2000 + disciplina × 20 + livello × 4 + ramo. Il vecchio catalogo e i vecchi rami (`02-catalogo.js`) restano solo per le sfide già salvate e per non spostare quelle create dal gruppo. Le vecchie sfide completate contano per i primi due livelli.
+- **Prova d'ingresso**: una volta per disciplina (`state.prove`) si può tentare una sfida Intermedio, senza penalità.
+- **Mente**: Lettura, Lingue, Studio, Scoperte, Comunicazione. Scacchi, Logica e Ricerca (`nascosteQ`) si vedono solo se hanno già dei progressi. `state.catalogo = 2` segna che le discipline create in Mente sono già state spostate di due posizioni.
+- In Percorsi ogni disciplina mostra l'albero dei livelli (`skillHTML()`) e i traguardi cumulativi.
 
 Lo stato del motore è alla versione 3: i salvataggi delle versioni precedenti ripartono dalla partita dimostrativa. Prima della messa online si toglie la partita dimostrativa (`seedDemo()` e i saldi in `fresh()`), così ognuno parte da zero.
 

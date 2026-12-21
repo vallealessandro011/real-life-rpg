@@ -486,11 +486,17 @@ body:not(.dark) .rComune{--rar:#6c737a}body:not(.dark) .rRaro{--rar:#1f6fb8}body
 .baseRow .key{min-height:44px;padding:4px 10px;font-size:15px}
 .joinQ,.ramiQ{margin:10px 0}
 .joinQ h3,.ramiQ h3{margin:0}
-.ramoRow{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);opacity:.75}
-.ramoRow.open{opacity:1}
-.ramoRow span{flex:1;min-width:0;display:flex;flex-direction:column;font:600 14px/1.3 Arial,sans-serif}
-.ramoRow small{color:var(--sub);font-weight:400}
-.ramoRow .textLink{text-align:left;min-height:36px}
+.alberoQ{margin:12px 0}
+.troncoQ{display:grid;gap:6px;margin:10px 0}
+.ramiQ3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;border-top:4px solid var(--low);padding-top:8px}
+.ramiQ3>div{display:grid;gap:6px;align-content:start;grid-template-rows:34px}
+.ramiQ3 em{font:600 12px/1.2 Arial,sans-serif;font-style:normal;color:var(--accent);text-align:center;align-self:center;overflow-wrap:anywhere}
+.nodoQ{display:grid;justify-items:center;align-content:center;gap:2px;min-height:44px;padding:6px 2px;border:2px solid var(--low);background:var(--card);text-align:center;text-decoration:none;color:var(--sub);opacity:.65}
+.nodoQ strong{font:600 13px/1.2 Arial,sans-serif}.nodoQ small{font-size:11px}
+.nodoQ.aperto,.nodoQ.fatto{opacity:1;color:var(--ink);border-color:var(--accent)}.nodoQ.fatto{background:var(--pale)}
+.partiQ{list-style:none;margin:8px 0;padding:0;font:600 14px/1.3 Arial,sans-serif}
+.partiQ li{display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--line)}.partiQ b{white-space:nowrap}
+.partiQ .xp-ok{color:var(--accent)}
 .ramoTag{display:block;font:600 12px Arial,sans-serif;font-style:normal;color:var(--accent);margin:2px 0}
 
 /* Accesso online */

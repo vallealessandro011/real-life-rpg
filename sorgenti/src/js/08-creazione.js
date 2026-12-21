@@ -3,7 +3,7 @@ const prizeList=['Solo XP','Sciarpa · Sole','Sciarpa · Menta','Sciarpa · Nott
 const dyesQ=[['#ffdc62','#be7724'],['#54f4ab','#128466'],['#68739a','#232648'],['#ff657e','#ae2744','#6f172d'],['#daacff','#a365dc','#5f3b9c'],['#edb681','#aa6e42','#573522']];
 const cleanQ=x=>String(x).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;').replaceAll("'",'&#39;');
 const priceQ=q=>q.xp??rates[q.d],penQ=q=>q.pen??losses[q.d],costQ=q=>q.personal?0:priceQ(q);
-const typeQ=q=>q.d===3?'Epica':tiers[q.d];
+const typeQ=q=>q.liv!==undefined?REGOLE.livelliSfida[q.liv].nome:q.d===3?'Epica':tiers[q.d];
 let vault={cats:[],jobs:[],won:[]},savedQ=true;
 function keepForge(){try{localStorage.setItem(forgeKey,JSON.stringify(vault));savedQ=true}catch{savedQ=false}}
 function matchCat(name){return shelves.findIndex(s=>s[0].toLowerCase()===cleanQ(name).toLowerCase())}

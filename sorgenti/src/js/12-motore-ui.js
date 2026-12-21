@@ -118,17 +118,32 @@ function wireJoin(){
   show('flag','Base piena','Scegli quale missione lasciare per '+RPG.preview(t).nome+'.',p.missioni.map(m=>[m.nome+' · '+costTxt(m.slot),()=>done(RPG.changeSlot(m.slot,t))]))
  })
 }
-function ramiInfoHTML(c,j,links=false){
- const n=RPG.branchCount(c,j),lv=RPG.branchLevel(c,j),label=shelves[c][4][j][0];
- return '<div class="box ramiQ"><h3>Rami di '+label+'</h3><p class="fine">'+n+(n===1?' sfida completata':' sfide completate')+'. Ogni ramo aperto sblocca sfide esclusive, visibili solo a te.</p>'+REGOLE.rami.map((r,i)=>{
-  const open=i<lv,ex=catalogue.filter(q=>q.ramo===i+1&&q.c===c&&q.j===j);
-  return '<div class="ramoRow '+(open?'open':'')+'">'+icon(open?'cup':'lock',22)+'<span><strong>'+r.nome+'</strong><small>'+(i===0?'Sfide del catalogo':open?ex.length+' sfide esclusive aperte':'Si apre a '+r.serve+' sfide completate ('+Math.min(n,r.serve)+' / '+r.serve+')')+'</small>'+(open&&links&&ex.length?ex.map(q=>'<a class="textLink" href="#sfide/'+q.id+'">'+cleanQ(q.name)+' ›</a>').join(''):'')+'</span></div>'
- }).join('')+'</div>'
+// livello più alto aperto in una disciplina
+const levelQ=(c,j)=>RPG.skillOpen(c,j).reduce((a,x,i)=>[x].flat().some(Boolean)?i:a,0);
+function skillHTML(c,j){ // albero dei cinque livelli: due nel tronco, poi tre rami
+ const rami=ramiQ(c,j);if(!rami)return '';
+ const n=RPG.skill(c,j),open=RPG.skillOpen(c,j),L=REGOLE.livelliSfida,id=(l,r)=>ID_LIVELLI+c*2000+j*20+l*4+r;
+ const nodo=(l,r,k,ok)=>{
+  const s=L[l].serve,fatto=s&&k>=s,mia=enrolled.includes(id(l,r)),testo='<strong>'+L[l].nome+'</strong><small>'+(!ok?'Chiuso':mia?'In corso':s?Math.min(k,s)+' / '+s+' settimane':k+(k===1?' settimana':' settimane'))+'</small>';
+  return ok?'<a class="nodoQ '+(fatto?'fatto':'aperto')+'" href="#sfide/'+id(l,r)+'">'+icon(fatto?'cup':'flag',20)+testo+'</a>':'<span class="nodoQ">'+icon('lock',20)+testo+'</span>'
+ };
+ return '<div class="box alberoQ"><h3>Livelli di '+shelves[c][4][j][0]+'</h3><p class="fine">Completa le sfide di un livello per aprire quello dopo. Dall’Intermedio scegli un ramo: gli altri si aprono quando arrivi ad Avanzato.</p>'+
+  '<div class="troncoQ">'+nodo(0,0,n[0],open[0])+nodo(1,0,n[1],open[1])+'</div><div class="ramiQ3">'+rami.map(([nome],r)=>'<div><em>'+nome+'</em>'+[2,3,4].map(l=>nodo(l,r,n[l][r],open[l][r])).join('')+'</div>').join('')+'</div>'+
+  (RPG.testAvailable(c,j)?'<button class="textLink testQ" data-c="'+c+'" data-j="'+j+'">Hai già esperienza? Prova d’ingresso ›</button>':'')+'</div>'
+}
+function wireTest(){
+ all('.testQ').forEach(b=>b.onclick=()=>{
+  const c=+b.dataset.c,j=+b.dataset.j,ids=[0,1,2].map(r=>ID_LIVELLI+c*2000+j*20+8+r),q=Q(ids[0]),issue=eligibility(q,true);
+  if(issue){show('lock','Prova d’ingresso',issue);return}
+  show('flag','Prova d’ingresso','Prova subito una sfida Intermedio di '+subject(q)+': '+q.parti.slice(0,-1).map(p=>p.n+' '+p.t).join(', ')+', più la parte del ramo che scegli. Se la completi entro domenica parti da quel livello. Se non ci riesci non perdi XP. Puoi farlo una volta sola.',
+   ids.map(id=>[Q(id).ramoNome+': '+(x=>x.n+' '+x.t)(Q(id).parti.at(-1)),()=>{if(!RPG.startTest(c,j,id))return;enrolled.push(id);saveQ();if(location.hash.startsWith('#sfide')){choose(1);focusQ(id)}else location.hash='sfide/'+id}]));
+  const late=lateQ(q,true);if(late)one('dialog p').insertAdjacentHTML('afterend','<p class="warnQ" role="alert">'+late+'</p>')
+ })
 }
 function announceRami(){
  const nuovi=RPG.state.nuoviRami||[];if(!nuovi.length||modal.open)return false;
- RPG.state.nuoviRami=[];RPG.save();const r=nuovi[nuovi.length-1],label=shelves[r.c][4][r.j][0];
- show('map','Nuovo ramo aperto',label+' · '+REGOLE.rami[r.livello-1].nome+'. Hai sbloccato nuove sfide esclusive, visibili solo a te.',[['Vedi le sfide',()=>location.hash='sfide/ramo/'+r.c+'/'+r.j],['Apri il percorso',()=>location.hash='percorsi/'+regions().findIndex(g=>g.c===r.c)+'/'+r.j]]);
+ RPG.state.nuoviRami=[];RPG.save();const r=nuovi[nuovi.length-1],label=shelves[r.c]?.[4][r.j]?.[0];if(!label)return false;
+ show('map','Nuovo livello aperto',label+' · '+REGOLE.livelliSfida[r.livello].nome+(r.livello===2?'. Adesso scegli il tuo ramo: ':'. ')+'Trovi le nuove sfide nel catalogo e decidi tu se iscriverti.',[['Vedi le sfide',()=>location.hash='sfide/ramo/'+r.c+'/'+r.j],['Apri il percorso',()=>location.hash='percorsi/'+regions().findIndex(g=>g.c===r.c)+'/'+r.j]]);
  return true
 }
 
@@ -149,11 +164,14 @@ function paintPack(m){
 function syncChallenges(){
  const t=RPG.today();
  enrolled.forEach(id=>{
-  const q=Q(id),info={xp:priceQ(q),pen:penQ(q),cat:shelves[q.c][2],nome:subject(q)+' · '+typeQ(q)+(q.ramo?' · '+REGOLE.rami[q.ramo-1].nome:''),personale:!!q.personal,c:q.c,j:q.j};
+  const q=Q(id),info={xp:priceQ(q),pen:penQ(q),cat:shelves[q.c][2],nome:subject(q)+' · '+typeQ(q)+(q.ramoNome?' · '+q.ramoNome:''),personale:!!q.personal,c:q.c,j:q.j};
   if(doneQ(id))RPG.creditChallenge(id,info,t);
   else if(!settled){RPG.uncreditChallenge(id,t,q.c,q.j);RPG.reopenChallenge(id,t)}
  });
- if(!settled)catalogue.forEach(q=>{if(!enrolled.includes(q.id)){RPG.uncreditChallenge(q.id,t,q.c,q.j);RPG.reopenChallenge(q.id,t)}});
+ if(!settled){ // movimenti di questa settimana di sfide che non sono più tra quelle scelte
+  const wk=RPG.weekKey(t),ids=new Set(RPG.state.registro.filter(m=>m.chiave.startsWith('sfida')&&m.chiave.split(':')[1]===wk).map(m=>+m.chiave.split(':')[2]));
+  ids.forEach(id=>{const q=Q(id);if(q&&!enrolled.includes(id)){RPG.uncreditChallenge(id,t,q.c,q.j);RPG.reopenChallenge(id,t)}})
+ }
  paintHero()
 }
 
