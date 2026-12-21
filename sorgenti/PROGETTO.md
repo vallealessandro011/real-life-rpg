@@ -5,7 +5,7 @@
 Un gioco di miglioramento personale tra amici. Interfaccia italiana larga al massimo 390 px, tema chiaro e scuro, sprite a blocchi, comandi tattili e barra inferiore fissa. Il riferimento visivo è Blocchi-Traguardi.html. Questa esportazione conserva la versione ricevuta, inclusi i dati dimostrativi di dicembre 2026.
 
 - Oggi mostra missioni personali, XP, serie, scudi e sfide accettate. Le quattro missioni visibili non coprono l’intero budget. Il calcolo parte da una quota fissa di 24 XP per rispettare il totale iniziale di 64 su 100.
-- Sfide comprende catalogo, iscrizioni, imprese, sfide segrete e creazione personalizzata. Il catalogo ha 4 ambiti e 32 discipline, ognuna con cinque livelli. La base giornaliera prevista è 100 XP. Il piano competitivo vale fino a 120 XP a settimana. Imprese e bonus dei percorsi sono personali.
+- Sfide comprende catalogo, iscrizioni, imprese, sfide segrete e creazione personalizzata. Il catalogo ha 4 ambiti e 31 discipline, ognuna con cinque livelli. La base giornaliera prevista è 100 XP. Il piano competitivo vale fino a 120 XP a settimana. Imprese e bonus dei percorsi sono personali.
 - Percorsi contiene 44 rami iniziali, ognuno con quattro soglie. Il bronzo assegna 15 XP, l’argento 30, l’oro 60 e il cristallo 100. Ogni soglia rivela una sfida segreta. La registrazione manuale integra i valori compatibili delle attività collegate. Le categorie del catalogo confluiscono in sei statistiche del profilo.
 - Gruppo mostra classifica, archivio stagionale, arena e bestiario. Il boss attivo è lo Spettro glaciale. I giocatori e i chilometri mostrati sono dati dimostrativi.
 - Profilo centra Ale nella scena. Le statistiche laterali aprono i percorsi. Sono presenti trofei, calendario, inventario e Armadio con 12 categorie.
@@ -19,7 +19,8 @@ I file in src/js sono concatenati in ordine alfabetico in un unico script classi
 | File in src/js | Responsabilità e punti di ingresso |
 |---|---|
 | 00-regole.js | REGOLE (tutti i numeri del gioco) e RPG, il motore: base, sfide, serie, livelli, cancelli, decadimento, scudi, medaglie, stagioni e pacchi. Nessun accesso al DOM |
-| 01-oggi.js | Dialoghi, missioni, calendario, dashboard(), score(), paths |
+| 01-oggi.js | Dialoghi, missioni, dashboard(), score(), paths |
+| 10-calendario.js | Calendario del profilo (missioni, sfide, vizi), serie per attività, scelta dei vizi |
 | 02-catalogo.js | shelves, vecchio catalogo e tariffe delle sfide create dal gruppo |
 | 02-livelli.js | Sfide a cinque livelli e rami, discipline nascoste |
 | 03-sfide.js | saveQ(), loadQ(), picker(), choose(), budget(), iscrizioni |
@@ -89,7 +90,7 @@ Gli oggetti sono in `REGOLE.oggetti` (chiave `slot:variante` dell’Armadio). Og
 - **Prova d'ingresso**: una volta per disciplina (`state.prove`) si può tentare una sfida Intermedio, senza penalità.
 - **Quattro ambiti** (`03-ambiti.js`): Corpo, Mente, Spirito, Abilità. Sono i gruppi che si vedono in Sfide, Percorsi e nella base; raccolgono le 9 categorie interne (`shelves`), che restano invariate perché identificativi, progressi e XP salvati si riferiscono a quelle. Partecipare a un ambito vuol dire avere una missione di una qualunque delle sue categorie interne. Le categorie create dal gruppo restano ambiti a sé. `spostateQ` mostra una disciplina in un ambito diverso da quello della sua categoria interna (Cura personale in Corpo).
 - **Mappa** (`09-mappa.js`, `mappa.css`, `mappa.html`): è la schermata `#percorsi`. Vive in uno shadow DOM, così stili e nomi non si mescolano con il resto. `datiMappa()` legge ambiti, discipline e livelli veri; `mappa.apri()` la ridisegna a ogni apertura e fa lampeggiare i nodi cambiati. `#percorsi/mappa/c/j` apre una disciplina, `#percorsi/elenco` è il vecchio elenco. I due stili (Orbite e Costellazioni) si scelgono in basso e la scelta resta in `realLife.mappa.stile`. Bauli e incroci (`incrociMappa`) si scoprono ma non danno ancora premi: serve l'ok del gruppo.
-- **Discipline nascoste** (`nascosteQ`): Relazioni, Carriera, Soldi, Programmazione, Emozioni, Valori e scopo, Città, Natura, Cultura, Casa, Organizzazione, Scacchi, Logica, Scoperte, Ricerca. Le vede solo chi ha già dei progressi. `missioniNascoste` fa lo stesso con le missioni quotidiane.
+- **Discipline nascoste** (`nascosteQ`): Relazioni, Carriera, Soldi, Programmazione, Danza, Emozioni, Valori e scopo, Città, Natura, Cultura, Casa, Organizzazione, Scacchi, Logica, Scoperte, Ricerca. Le vede solo chi ha già dei progressi. `missioniNascoste` fa lo stesso con le missioni quotidiane.
 - **Nomi cambiati** (`nuoviNomi`): Relax è diventato Meditazione, Artigianato è diventato Fai da te, Abitudini è diventato Liberarsi dai vizi. Il vecchio nome vale ancora nelle sfide create dal gruppo.
 - I livelli di categoria del Profilo e i bonus degli oggetti usano ancora i 6 percorsi di `REGOLE.categorie`: unirli nei quattro ambiti cambia la gara, quindi serve l'ok del gruppo.
 - **Aggiungere discipline**: sempre in fondo, con `push` in `02-livelli.js`, e una riga in `aggiunteCatalogo` (`05-percorsi.js`) che sposta i progressi delle discipline create dal gruppo. `state.catalogo` (ora 4, uguale a `REGOLE.versioneCatalogo`) segna l'ultima conversione fatta.
@@ -111,3 +112,8 @@ src/js/13-online.js collega il gioco a Firebase. Con `FIREBASE_CONFIG = null` il
 `build.py` crea anche **dist/sito/**: index.html più manifest.webmanifest, sw.js e le icone (sorgenti in web/). È la cartella da caricare su GitHub Pages (o su un altro hosting statico). Sul telefono il gioco si installa come app: Android/Chrome → menu ⋮ → Installa app; iPhone/Safari → Condividi → Aggiungi alla schermata Home. Il service worker prova sempre prima la versione online, quindi gli aggiornamenti arrivano subito.
 
 Dopo aver cambiato indirizzo del sito, aggiungere il nuovo dominio in Firebase → Authentication → Impostazioni → Domini autorizzati.
+
+## Calendario e vizi
+- `attivitaCal()` crea un pulsante per ogni attività: missioni della base, discipline con sfide attive e vizi scelti. Missione e disciplina con lo stesso nome (`breve` in REGOLE.missioniTipi) sono la stessa attività.
+- `RPG.state.calendari` contiene i giorni segnati: `v:<vizio>` a mano, `d:<c>:<j>` quando si aggiorna una sfida o un ramo. I giorni delle missioni si leggono da `RPG.state.giorni`.
+- `RPG.state.vizi` contiene i vizi scelti in Liberarsi dai vizi. I vecchi rami Senza sigarette e Senza cannabis (`vizio`) si aprono da lì e conservano i traguardi.

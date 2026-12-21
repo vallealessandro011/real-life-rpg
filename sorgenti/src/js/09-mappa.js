@@ -2,7 +2,7 @@
    Disegno e movimenti vengono dal file creato da Ale; i dati invece sono quelli veri del gioco (datiMappa).
    Sta in uno shadow DOM: stili in mappa.css, struttura e icone in mappa.html. */
 const iconeMappa={Corpo:'corpo',Mente:'mente',Spirito:'benessere','Abilità':'pratica',
- 'Sport di squadra':'squadra','Altro sport':'sport',Fotografia:'foto',Meditazione:'relax','Cura personale':'cura','Doccia fredda':'doccia','Senza telefono':'telefono','Liberarsi dai vizi':'vizi','Senza sigarette':'sigaretta','Senza cannabis':'foglia',
+ 'Sport di squadra':'squadra','Altro sport':'sport',Fotografia:'foto',Meditazione:'relax','Cura personale':'cura','Doccia fredda':'doccia','Senza telefono':'telefono','Liberarsi dai vizi':'vizi',
  'Primo soccorso':'aiuto','Fai da te':'artigianato',Avventura:'natura',Orientamento:'esplorazione'};
 // incroci tra discipline di ambiti diversi: per ora si scoprono soltanto, senza sfida né premio
 const incrociMappa=[
@@ -26,8 +26,7 @@ function datiMappa(){
   nome:paths.length?one('.nameplate').firstChild.textContent.trim():'',
   stati:{chiuso:'Chiuso',pronto:'Disponibile',corso:'In corso',fatto:'Completato',baule:'Baule'},
   livelli:[...L.map(l=>({nome:l.nome,passi:l.serve,xp:l.xp})),{nome:'Baule premio',passi:0}],
-  ambiti:ambitiQ().map(z=>({nome:z.nome,colore:z.colore,icona:iconeMappa[z.nome]||'carriera',discipline:ramiVisti(gs,z.scaffali).map(r=>{ // i calendari senza livelli (sigarette, cannabis) aprono la loro pagina
-
+  ambiti:ambitiQ().map(z=>({nome:z.nome,colore:z.colore,icona:iconeMappa[z.nome]||'carriera',discipline:ramiVisti(gs,z.scaffali).map(r=>{
    const rami=r.legacy?null:ramiQ(r.c,r.j),nome=decodeQ(r.label);
    return {nome,c:r.c,j:r.j,icona:iconeMappa[nome]||(iconeNote.has(nome.toLowerCase())?nome.toLowerCase():'carriera'),pagina:'percorsi/'+r.a+'/'+r.j,rami:rami&&rami.map(v=>v[0]),stati:rami&&stati(r.c,r.j)}
   })})).filter(z=>z.discipline.length),

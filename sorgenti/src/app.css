@@ -142,7 +142,7 @@ form{margin-top:14px}form label{display:block;margin:10px 0 5px;font-weight:bold
 .panelTitle{margin:17px 0 7px}.note{margin:10px 0 3px}
 #tree>h2{margin-bottom:16px}.box.daily{margin-top:13px}.summary{margin-top:14px}
 #profileCal .cal{margin-top:15px}
-#calHost .tabs{display:none}
+#calHost #calTabs{display:none}
 #tree .pair{margin-top:8px}
 nav a[aria-current]{background:var(--pale)}
 .summary .row a{flex:none}
@@ -509,3 +509,11 @@ body.gated>*:not(#onlineGate):not(dialog){display:none!important}
 #onlineGate .key{margin-top:8px}
 #onlineBar{margin:0 0 10px}
 #onlineBar small{color:var(--sub);font:600 13px Arial,sans-serif}
+
+/* calendario del profilo */
+.calMonth{display:flex;text-transform:capitalize;align-items:center;gap:4px}.calMonth button{font:26px/1 var(--px);min-width:40px;min-height:40px;color:var(--accent)}.calMonth button:disabled{opacity:.3}
+#calTabs button,#calTabs a{display:inline-flex;align-items:center;gap:6px;flex:none;min-height:38px}
+#calTabs a{font:19px var(--px);padding:4px 10px;color:var(--accent);border:2px dashed var(--low);border-radius:4px}
+#calTabs .passata{opacity:.65}
+.calStats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;text-align:center}.calStats b{display:flex;justify-content:center;align-items:center;gap:4px;font:normal 26px/1 var(--px);color:var(--accent)}.calStats small{display:block;margin-top:4px;font-size:12px}
+.viziQ .textLink{display:block;margin-top:8px}

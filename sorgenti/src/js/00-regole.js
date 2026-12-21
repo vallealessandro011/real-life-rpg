@@ -53,32 +53,34 @@ const REGOLE={
  baseComune:[],               // missioni uguali per tutti: per ora nessuna
  livelliPasso:5,              // il traguardo sale ogni 5 livelli della categoria
  missioniTipi:{
-  sonno:{nome:'Sonno regolare',diff:2,peso:3,cat:4,icona:'bed',scaffale:3,cal:2},
-  acqua:{nome:'2 litri d’acqua',diff:0,peso:1,cat:4,icona:'bottle',scaffale:0},
-  risveglio:{nome:'Niente telefono nella prima mezz’ora',diff:1,peso:2,cat:3,icona:'sun',scaffale:5},
-  allenamento:{nome:'Allenamento · {v} minuti',passi:[10,15,20,30,45],peso:2,cat:1,icona:'sword',scaffale:0},
-  camminata:{nome:'Cammina · {v} passi',passi:[4000,6000,8000,10000,12000],peso:2,cat:1,icona:'boots',scaffale:0},
-  stretching:{nome:'Stretching · {v} minuti',passi:[5,8,10,15,20],peso:1,cat:1,icona:'flag',scaffale:0},
-  lettura:{nome:'Lettura · {v} minuti',passi:[10,15,20,30,45],peso:2,cat:0,icona:'book',scaffale:1,cal:3},
-  lingua:{nome:'Lingua straniera · {v} minuti',passi:[10,15,20,25,30],peso:2,cat:0,icona:'gem',scaffale:1},
-  studio:{nome:'Studio concentrato · {v} minuti',passi:[15,25,35,45,60],peso:2,cat:0,icona:'block',scaffale:1},
-  disegno:{nome:'Disegno · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'map',scaffale:2},
-  scrittura:{nome:'Scrittura · {v} parole',passi:[100,200,300,500,750],peso:2,cat:5,icona:'book',scaffale:2},
-  musica:{nome:'Musica · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'bell',scaffale:2},
-  skincare:{nome:'Skincare mattina e sera',diff:0,peso:1,cat:4,icona:'bottle',scaffale:0},
-  meditazione:{nome:'Meditazione · {v} minuti',passi:[5,8,10,15,20],peso:2,cat:4,icona:'moon',scaffale:3},
-  diario:{nome:'Diario · {v} righe',passi:[3,5,8,10,15],peso:1,cat:4,icona:'book',scaffale:3},
-  aperto:{nome:'All’aperto · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:2,icona:'map',scaffale:4},
-  nuovo:{nome:'Un posto o una strada nuova',diff:1,peso:2,cat:2,icona:'flag',scaffale:4},
-  sigarette:{nome:'Massimo {v} sigarette',zero:'Zero sigarette',passi:[8,6,4,2,0],diff:[1,1,2,2,2],peso:3,cat:3,icona:'shield',scaffale:5,cal:0},
-  social:{nome:'Social sotto i {v} minuti',passi:[90,60,45,30,20],peso:2,cat:3,icona:'fire',scaffale:5},
-  notte:{nome:'Niente schermi dopo le 23',diff:1,peso:2,cat:3,icona:'moon',scaffale:5},
-  amici:{nome:'Scrivi o chiama un amico',diff:0,peso:1,cat:4,icona:'group',scaffale:6},
-  presenza:{nome:'Tempo con qualcuno senza telefono · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:4,icona:'face',scaffale:6},
-  riordino:{nome:'Riordino · {v} minuti',passi:[10,10,15,20,30],peso:1,cat:4,icona:'block',scaffale:7},
-  cucina:{nome:'Cucina un pasto',diff:1,peso:2,cat:4,icona:'chest',scaffale:7},
-  progetto:{nome:'Lavora al tuo progetto · {v} minuti',passi:[20,30,45,60,90],peso:2,cat:0,icona:'gem',scaffale:8}
+  sonno:{breve:'Sonno',nome:'Sonno regolare',diff:2,peso:3,cat:4,icona:'bed',scaffale:3},
+  acqua:{breve:'Acqua',nome:'2 litri d’acqua',diff:0,peso:1,cat:4,icona:'bottle',scaffale:0},
+  risveglio:{breve:'Risveglio senza telefono',nome:'Niente telefono nella prima mezz’ora',diff:1,peso:2,cat:3,icona:'sun',scaffale:5},
+  allenamento:{breve:'Allenamento',nome:'Allenamento · {v} minuti',passi:[10,15,20,30,45],peso:2,cat:1,icona:'sword',scaffale:0},
+  camminata:{breve:'Camminata',nome:'Cammina · {v} passi',passi:[4000,6000,8000,10000,12000],peso:2,cat:1,icona:'boots',scaffale:0},
+  stretching:{breve:'Stretching',nome:'Stretching · {v} minuti',passi:[5,8,10,15,20],peso:1,cat:1,icona:'flag',scaffale:0},
+  lettura:{breve:'Lettura',nome:'Lettura · {v} minuti',passi:[10,15,20,30,45],peso:2,cat:0,icona:'book',scaffale:1},
+  lingua:{breve:'Lingue',nome:'Lingua straniera · {v} minuti',passi:[10,15,20,25,30],peso:2,cat:0,icona:'gem',scaffale:1},
+  studio:{breve:'Studio',nome:'Studio concentrato · {v} minuti',passi:[15,25,35,45,60],peso:2,cat:0,icona:'block',scaffale:1},
+  disegno:{breve:'Disegno',nome:'Disegno · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'map',scaffale:2},
+  scrittura:{breve:'Scrittura',nome:'Scrittura · {v} parole',passi:[100,200,300,500,750],peso:2,cat:5,icona:'book',scaffale:2},
+  musica:{breve:'Musica',nome:'Musica · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'bell',scaffale:2},
+  skincare:{breve:'Skincare',nome:'Skincare mattina e sera',diff:0,peso:1,cat:4,icona:'bottle',scaffale:0},
+  meditazione:{breve:'Meditazione',nome:'Meditazione · {v} minuti',passi:[5,8,10,15,20],peso:2,cat:4,icona:'moon',scaffale:3},
+  diario:{breve:'Diario',nome:'Diario · {v} righe',passi:[3,5,8,10,15],peso:1,cat:4,icona:'book',scaffale:3},
+  aperto:{breve:'All’aperto',nome:'All’aperto · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:2,icona:'map',scaffale:4},
+  nuovo:{breve:'Posti nuovi',nome:'Un posto o una strada nuova',diff:1,peso:2,cat:2,icona:'flag',scaffale:4},
+  sigarette:{breve:'Sigarette',nome:'Massimo {v} sigarette',zero:'Zero sigarette',passi:[8,6,4,2,0],diff:[1,1,2,2,2],peso:3,cat:3,icona:'shield',scaffale:5},
+  social:{breve:'Social',nome:'Social sotto i {v} minuti',passi:[90,60,45,30,20],peso:2,cat:3,icona:'fire',scaffale:5},
+  notte:{breve:'Sera senza schermi',nome:'Niente schermi dopo le 23',diff:1,peso:2,cat:3,icona:'moon',scaffale:5},
+  amici:{breve:'Amici',nome:'Scrivi o chiama un amico',diff:0,peso:1,cat:4,icona:'group',scaffale:6},
+  presenza:{breve:'Tempo insieme',nome:'Tempo con qualcuno senza telefono · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:4,icona:'face',scaffale:6},
+  riordino:{breve:'Riordino',nome:'Riordino · {v} minuti',passi:[10,10,15,20,30],peso:1,cat:4,icona:'block',scaffale:7},
+  cucina:{breve:'Cucina',nome:'Cucina un pasto',diff:1,peso:2,cat:4,icona:'chest',scaffale:7},
+  progetto:{breve:'Progetto',nome:'Lavora al tuo progetto · {v} minuti',passi:[20,30,45,60,90],peso:2,cat:0,icona:'gem',scaffale:8}
  },
+ // ---- vizi proposti in Liberarsi dai vizi: ognuno può aggiungerne altri ----
+ vizi:['Sigarette','Cannabis','Alcol','Cibo spazzatura','Gioco d’azzardo'],
  // ---- boss del mese: obiettivo comune del gruppo in XP di stagione ----
  boss:{nome:'Spettro glaciale',xpPerGiocatore:2000,premio:{scudi:1}},
  // ---- livelli delle sfide ----
@@ -171,7 +173,7 @@ const RPG=(()=>{
   const v=stepOf(def),nome=v===0&&def.zero?def.zero:def.nome.replace('{v}',v===null?'':Number(v).toLocaleString('it-IT'));
   const diff=def.passi?(def.diff||REGOLE.diffPassi)[def.passi.indexOf(v)]:def.diff;
   const next=def.passi?def.passi.find((x,i)=>i>def.passi.indexOf(v)&&x!==v):undefined;
-  return {id:m.tipo,tipo:m.tipo,slot:m.slot,nome,peso:def.peso,diff,cat:def.cat,icona:def.icona,cal:def.cal,scaffale:def.scaffale,valore:v,prossimo:next}
+  return {id:m.tipo,tipo:m.tipo,slot:m.slot,nome,peso:def.peso,diff,cat:def.cat,icona:def.icona,scaffale:def.scaffale,valore:v,prossimo:next}
  }
  function versionFor(date){return state.versioniMissioni.filter(x=>x.dal<=date).sort((a,b)=>a.dal<b.dal?1:-1)[0]||state.versioniMissioni[0]}
  function missionsFor(date){ // le modifiche valgono dal giorno indicato

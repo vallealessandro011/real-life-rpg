@@ -49,7 +49,7 @@ function regions(){
  });
  for(const [label,ico,cal] of priorBranches)if(!branches.some(r=>r.label===label)){
  const j=branches.length;
- branches.push({a,c,j,label,ico,cal,key:c+'_old_'+label,unit:cal?.startsWith('cal')?'giorni':'sessioni',goals:cal?.startsWith('cal')?dayScale[1]:[1,3,7,15],legacy:true})
+ branches.push({a,c,j,label,ico,cal,key:c+'_old_'+label,unit:cal?.startsWith('cal')?'giorni':'sessioni',goals:cal?.startsWith('cal')?dayScale[1]:[1,3,7,15],legacy:true,vizio:{cal0:'Sigarette',cal1:'Cannabis'}[cal]})
  }
  return {a,c,sh,branches}
  })
@@ -59,8 +59,9 @@ function sources(r){
  if(r.legacy)return [];
  return enrolled.filter(id=>Q(id).c===r.c&&Q(id).j===r.j)
 }
+const calendariR={cal0:'v:Sigarette',cal1:'v:Cannabis',cal2:'m:sonno',cal3:'m:lettura'};
 function automatic(r){
- if(r.cal?.startsWith('cal')&&r.unit==='giorni')return Math.max(info(r).calendar||0,Object.values(records[+r.cal[3]]).filter(x=>x===1).length);
+ if(r.cal?.startsWith('cal')&&r.unit==='giorni')return Math.max(info(r).calendar||0,giorniFatti(calendariR[r.cal]));
  return sources(r).reduce((sum,id)=>sum+(Q(id).parti?partQ(id).reduce((a,v,i)=>a+(Q(id).parti[i].u===r.unit.toLowerCase()?v:0),0):Q(id).unit.toLowerCase()===r.unit.toLowerCase()?valueQ(id):0),0)
 }
 function totalR(r){return Math.round((info(r).extra+automatic(r))*100)/100}
@@ -107,7 +108,7 @@ function setTotal(r){
  const f=document.createElement('form');
  f.innerHTML='<label for="lifeQ">Totale in '+r.unit+'</label><input id="lifeQ" required type="number" step="'+(r.unit==='km'?'0.01':'1')+'" min="'+min+'" max="10000000" value="'+totalR(r)+'"><button class="key">Registra totale</button>';
  modal.insertBefore(f,one('.close'));
- f.onsubmit=e=>{e.preventDefault();info(r).extra=Math.round((one('#lifeQ').valueAsNumber-min)*100)/100;saveMap();modal.close();syncR(true);nav()}
+ f.onsubmit=e=>{e.preventDefault();const extra=Math.round((one('#lifeQ').valueAsNumber-min)*100)/100;if(extra>info(r).extra&&!r.legacy)notaAttivita(r.c,r.j);info(r).extra=extra;render();saveMap();modal.close();syncR(true);nav()}
 }
 function unlockAction(r,i){
  const v=info(r);if(i>=v.n)return;
@@ -131,8 +132,8 @@ function road(r){
  return '<div class="stepR '+(won?'wonR':open?'nextR':'laterR')+'"><i>'+icon(won?'cup':open?'flag':'lock',24)+'</i><div class="box"><div class="row"><small>'+['I','II','III','IV'][i]+' · '+metals[i]+'</small><b class="xp">+'+points[i]+' XP</b></div><h3>'+amountR(r,threshold)+'</h3><small>'+(won?'Trofeo · '+prizeR(r,i):open?'Mancano '+amountR(r,Math.round((threshold-now)*100)/100):'Richiede '+amountR(r,r.goals[i-1]))+'</small>'+(won?'<button class="key full revealR" data-step="'+i+'">'+icon('chest',22)+['Svela la sfida','Sfida in corso','Sfida completata'][v.quests[i]]+' ›</button>':'<div class="pair sealed">'+icon('lock',16)+'Sfida segreta</div>')+'</div></div>'
  }).join('')+'</div>'
 }
-// rami da mostrare in un ambito: quelli nascosti e i vecchi rami senza calendario solo se hanno già dei progressi
-function ramiVisti(gs,scaffali){return scaffali.flatMap(k=>gs.flatMap(g=>g.branches.filter(z=>(z.legacy?z.c:casaQ(z.c,z.j))===k))).filter(z=>info(z).n||totalR(z)||(z.legacy?z.cal:!hiddenQ(z.c,z.j)))}
+// rami da mostrare in un ambito. Sigarette e cannabis si aprono da Liberarsi dai vizi; quelli nascosti e i vecchi rami senza calendario solo se hanno già dei progressi
+function ramiVisti(gs,scaffali){return scaffali.flatMap(k=>gs.flatMap(g=>g.branches.filter(z=>(z.legacy?z.c:casaQ(z.c,z.j))===k))).filter(z=>!z.vizio&&(info(z).n||totalR(z)||(z.legacy?z.cal:!hiddenQ(z.c,z.j))))}
 function mapView(a,b){
  RPG.categories(totalsR()).forEach((x,i)=>paths[i][2]=x.livello); // livelli veri, non quelli della partita dimostrativa
  const t=one('#tree'),gs=regions(),g=gs[a],r=g?.branches[b];
@@ -147,12 +148,12 @@ function mapView(a,b){
  '<div class="grove">'+ramiVisti(gs,zona.scaffali).map(z=>'<a class="box sprout" href="#percorsi/'+z.a+'/'+z.j+'">'+icon(z.ico,28)+'<strong>'+z.label+'</strong><div class="ticks">'+z.goals.map((x,i)=>'<i class="'+(i<info(z).n?'found':'')+'"></i>').join('')+'</div><small>'+(info(z).n===4?'Completato':nf(totalR(z))+' / '+amountR(z,z.goals[info(z).n]))+'</small>'+(z.legacy||!ramiQ(z.c,z.j)?'':'<em class="ramoTag">'+REGOLE.livelliSfida[levelQ(z.c,z.j)].nome+'</em>')+'</a>').join('')+'</div><a class="key full" href="#sfide/ramo/'+g.c+'">Sfide · '+name+' ›</a>';return
  }
  const key=r.key,id=r.cal||'';
- t.innerHTML='<div class="row"><a class="back" href="#percorsi/'+gs.findIndex(x=>x.c===zona.scaffali[0])+'">‹ '+name+'</a>'+(r.legacy||!ramiQ(g.c,r.j)?'':'<a class="back" href="#percorsi/mappa/'+g.c+'/'+r.j+'">Vedi sulla mappa ›</a>')+'</div>'+road(r);
+ t.innerHTML='<div class="row"><a class="back" href="'+(r.vizio?paginaVizi()+'">‹ Liberarsi dai vizi':'#percorsi/'+gs.findIndex(x=>x.c===zona.scaffali[0])+'">‹ '+name)+'</a>'+(r.legacy||!ramiQ(g.c,r.j)?'':'<a class="back" href="#percorsi/mappa/'+g.c+'/'+r.j+'">Vedi sulla mappa ›</a>')+'</div>'+road(r);
  if(!r.legacy){t.querySelector('.row').insertAdjacentHTML('afterend',skillHTML(g.c,r.j));wireTest()}
  one('#registerR').onclick=()=>setTotal(r);
  all('.revealR').forEach(btn=>btn.onclick=()=>unlockAction(r,+btn.dataset.step));
  t.querySelector('.introR').insertAdjacentHTML('beforeend',sources(r).map(q=>'<a class="textLink" href="#sfide/'+q+'">Sfida · '+formatQ(q)+' ›</a>').join('')+'<a class="textLink" href="#sfide/ramo/'+g.c+(r.legacy?'':'/'+b)+'">'+(r.legacy?'Catalogo · '+name:'Sfide di '+r.label)+' ›</a>');
- if(id.startsWith('cal')){cat=+id[3];render();one('#calHost').append(one('.cal'))}
+ calInPagina(r.vizio||decodeQ(r.label));
  if(id==='ch0')t.insertAdjacentHTML('beforeend','<a class="key full" href="#sfide/impresa">Scegli la tua Impresa ›</a>');
  if(id==='skin')t.insertAdjacentHTML('beforeend','<a class="key full" href="#oggi">Skincare · Apri Oggi ›</a>');
  const container=one('[data-page="percorsi"]');

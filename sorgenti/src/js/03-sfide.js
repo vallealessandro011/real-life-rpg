@@ -114,7 +114,7 @@ function updateQ(q){
  show(shelves[q.c][1],subject(q),(q.parti?'Inserisci quanto hai fatto in tutto questa settimana.'+(q.ramoNome?' La parte del ramo '+q.ramoNome+' può essere una delle altre.':''):goalQ(q)+'. Inserisci il totale raggiunto questa settimana.'));
  const f=document.createElement('form');
  f.innerHTML=(fixedQ?'':'<p class="fine">Aggiornando confermi tutte le sfide già scelte. Potrai aggiungerne altre.</p>')+(q.parti?q.parti.map((p,i)=>'<label for="part'+i+'">'+p.t[0].toUpperCase()+p.t.slice(1)+' (su '+p.n+')</label><input class="partI" id="part'+i+'" type="number" inputmode="numeric" step="1" min="0" value="'+partQ(q.id)[i]+'" required>').join(''):'<label for="qtotal">Totale in '+q.unit+'</label><input id="qtotal" type="number" step="1" min="0" max="'+q.qty+'" value="'+valueQ(q.id)+'" required>')+'<button class="key">Aggiorna</button>';
- modal.insertBefore(f,one('.close'));f.onsubmit=e=>{e.preventDefault();fixedQ=true;recordsQ[q.id]=q.parti?all('.partI').map(x=>x.valueAsNumber):one('#qtotal').valueAsNumber;modal.close();saveQ();choose(1);focusQ(q.id);if(doneQ(q.id))awardQ(q);syncR(true)}
+ modal.insertBefore(f,one('.close'));f.onsubmit=e=>{e.preventDefault();fixedQ=true;const prima=valueQ(q.id);recordsQ[q.id]=q.parti?all('.partI').map(x=>x.valueAsNumber):one('#qtotal').valueAsNumber;if(valueQ(q.id)>prima)notaAttivita(q.c,q.j);render();modal.close();saveQ();choose(1);focusQ(q.id);if(doneQ(q.id))awardQ(q);syncR(true)}
 }
 function replaceQ(id){
  show('map','Sostituisci sfida','La sfida esce dalla settimana e il progresso verrà azzerato.',[['Rimuovi e scegli',()=>{
@@ -150,7 +150,7 @@ function edit(i){
  const f=document.createElement('form');
  f.innerHTML=(fixedQ?'':'<p class="fine">Aggiornando confermi tutte le sfide già scelte. Potrai aggiungerne altre.</p>')+'<label for="amount">'+(i?'Giorni':'Chilometri')+'</label><input id="amount" type="number" min="0" max="5" step="'+(i?1:0.1)+'" value="'+progress[i]+'" required><button class="key">Aggiorna</button>';
  modal.insertBefore(f,one('.close'));
- f.onsubmit=e=>{e.preventDefault();fixedQ=true;progress[i]=one('#amount').valueAsNumber;if(progress[i]===5){unlocked[i]=true;persistLook();rewardTag(i)}modal.close();refresh(i);saveQ();dashboard();choose(1);syncR(true)}
+ f.onsubmit=e=>{e.preventDefault();fixedQ=true;if(one('#amount').valueAsNumber>progress[i])notaAttivita(Q(i).c,Q(i).j);progress[i]=one('#amount').valueAsNumber;render();if(progress[i]===5){unlocked[i]=true;persistLook();rewardTag(i)}modal.close();refresh(i);saveQ();dashboard();choose(1);syncR(true)}
 }
 function refresh(i){
  const c=cs[i];c.querySelector('small').textContent=fmt(i);

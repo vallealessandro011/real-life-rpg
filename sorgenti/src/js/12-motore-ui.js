@@ -127,11 +127,12 @@ function skillHTML(c,j){ // albero dei cinque livelli: due nel tronco, poi tre r
   const s=L[l].serve,fatto=s&&k>=s,mia=enrolled.includes(id(l,r)),testo='<strong>'+L[l].nome+'</strong><small>'+(!ok?'Chiuso':mia?'In corso':s?Math.min(k,s)+' / '+s+' settimane':k+(k===1?' settimana':' settimane'))+'</small>';
   return ok?'<a class="nodoQ '+(fatto?'fatto':'aperto')+'" href="#sfide/'+id(l,r)+'">'+icon(fatto?'cup':'flag',20)+testo+'</a>':'<span class="nodoQ">'+icon('lock',20)+testo+'</span>'
  };
- return '<div class="box alberoQ"><h3>Livelli di '+shelves[c][4][j][0]+'</h3><p class="fine">Completa le sfide di un livello per aprire quello dopo. Dall’Intermedio scegli un ramo: gli altri si aprono quando arrivi ad Avanzato.</p>'+(avvertenzeQ[shelves[c][4][j][0]]?'<p class="fine note">'+avvertenzeQ[shelves[c][4][j][0]]+'</p>':'')+
+ return viziHTML(c,j)+'<div class="box alberoQ"><h3>Livelli di '+shelves[c][4][j][0]+'</h3><p class="fine">Completa le sfide di un livello per aprire quello dopo. Dall’Intermedio scegli un ramo: gli altri si aprono quando arrivi ad Avanzato.</p>'+(avvertenzeQ[shelves[c][4][j][0]]?'<p class="fine note">'+avvertenzeQ[shelves[c][4][j][0]]+'</p>':'')+
   '<div class="troncoQ">'+nodo(0,0,n[0],open[0])+nodo(1,0,n[1],open[1])+'</div><div class="ramiQ3">'+rami.map(([nome],r)=>'<div><em>'+nome+'</em>'+[2,3,4].map(l=>nodo(l,r,n[l][r],open[l][r])).join('')+'</div>').join('')+'</div>'+
   (RPG.testAvailable(c,j)?'<button class="textLink testQ" data-c="'+c+'" data-j="'+j+'">Hai già esperienza? Prova d’ingresso ›</button>':'')+'</div>'
 }
 function wireTest(){
+ wireVizi();
  all('.testQ').forEach(b=>b.onclick=()=>{
   const c=+b.dataset.c,j=+b.dataset.j,ids=[0,1,2].map(r=>ID_LIVELLI+c*2000+j*20+8+r),q=Q(ids[0]),issue=eligibility(q,true);
   if(issue){show('lock','Prova d’ingresso',issue);return}

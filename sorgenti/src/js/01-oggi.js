@@ -1,5 +1,5 @@
 
-const one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],modal=one('dialog'),tabs=all('.tabs button');
+const one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)],modal=one('dialog');
 let tasks=[];
 RPG.load();
 function show(n,title,info,actions=[]){modal.classList.remove("creator");
@@ -20,48 +20,20 @@ const items={
  bell:['Notifiche','Mancano 10 giorni alla fine della stagione di dicembre.']};
 all('#iale path').forEach(p=>p.dataset.color=p.getAttribute('fill'));
 all('[data-item]').forEach(b=>b.onclick=()=>b.dataset.item==='ale'?openWard(4):show(b.dataset.item,...items[b.dataset.item]));
-const isoToday=RPG.today(),today=Number(isoToday.slice(8)),records=[{},{},{},{}];
-// il calendario delle abitudini collegate a una missione si legge dal motore
-for(const [d,g] of Object.entries(RPG.state.giorni))if(d.slice(0,7)===isoToday.slice(0,7))for(const m of RPG.missionsFor(d))if(m.cal!=null&&g.fatte[m.id])records[m.cal][Number(d.slice(8))]=1;
+const isoToday=RPG.today();
+let calAtt,calMese=isoToday.slice(0,7); // attività e mese aperti nel calendario (10-calendario.js)
 function mountBase(){
  const g=RPG.state.giorni[isoToday]||{fatte:{}};
- one('.tasklist').innerHTML=RPG.missionsFor(isoToday).map(m=>'<button class="task" data-id="'+m.id+'" data-x="'+m.punti+'"'+(m.cal!=null?' data-cal="'+m.cal+'"':'')+' aria-pressed="'+!!g.fatte[m.id]+'"><svg aria-hidden="true" width="27" height="27"><use href="#i'+(m.icona||'flag')+'"/></svg><span></span><strong class="xp">+'+m.punti+' XP</strong><i class="tick"><svg aria-hidden="true" width="18" height="18"><use href="#icheck"/></svg></i></button>').join('');
+ one('.tasklist').innerHTML=RPG.missionsFor(isoToday).map(m=>'<button class="task" data-id="'+m.id+'" data-x="'+m.punti+'"'+' aria-pressed="'+!!g.fatte[m.id]+'"><svg aria-hidden="true" width="27" height="27"><use href="#i'+(m.icona||'flag')+'"/></svg><span></span><strong class="xp">+'+m.punti+' XP</strong><i class="tick"><svg aria-hidden="true" width="18" height="18"><use href="#icheck"/></svg></i></button>').join('');
  tasks=all('.task');
  tasks.forEach((b,i)=>{b.querySelector('span').textContent=RPG.missionsFor(isoToday)[i].nome;b.onclick=()=>{
   const done=b.getAttribute('aria-pressed')!=='true',r=RPG.toggle(b.dataset.id,done);
   if(!r.ok){show('lock','Giornata chiusa',r.motivo||'Non puoi più modificare questa giornata.');return}
   b.setAttribute('aria-pressed',done);
-  if(b.dataset.cal!==undefined)records[+b.dataset.cal][today]=done?1:0;
   score();render()
  }})
 }
 mountBase();
-let cat=0;
-const dates=Array.from({length:31},(_,i)=>{
- const d=i+1,b=document.createElement('button');b.textContent=d;b.disabled=d>today;
- if(d===today)b.className='today';
- b.onclick=()=>show('block',d+' dicembre · '+tabs[cat].textContent,'Hai raggiunto il tuo obiettivo?',[['Sì, fatto',()=>mark(d,1)],['Obiettivo mancato',()=>mark(d,-1)],['Rimuovi registrazione',()=>mark(d,0)]]);
- one('.days').append(b);return b
-});
-function mark(d,v){
- records[cat][d]=v;
- const linked=tasks.find(b=>b.dataset.cal===String(cat));
- if(d===today&&linked){RPG.toggle(linked.dataset.id,v===1);linked.setAttribute('aria-pressed',String(v===1));score()}
- syncR(true);if(!one('[data-page=profilo]').hidden)profile();render();if(location.hash.startsWith('#percorsi/'))nav()
-}
-function render(){
- const r=records[cat];
- tabs.forEach((b,j)=>{b.classList.toggle('active',j===cat);b.setAttribute('aria-pressed',j===cat)});
- dates.forEach((b,i)=>{
- let v=r[i+1];b.classList.toggle('yes',v===1);b.classList.toggle('no',v===-1);
- b.setAttribute('aria-label',(i+1)+' dicembre, '+(v===1?'fatto':v===-1?'mancato':b.disabled?'futuro':'non segnato'))});
- let k=r[today]?today:today-1,s=0;
- while(k>0&&r[k--]===1)s++;
- const vals=Object.values(r),yes=vals.filter(v=>v===1).length,no=vals.filter(v=>v===-1).length;
- one('#series').innerHTML='<svg width="20" height="22"><use href="#ifire"/></svg>Serie · '+(yes+no?s+(s===1?' giorno':' giorni'):'—');
- one('#count').textContent=yes+no?yes+' sì · '+no+' no':'Da registrare'
-}
-tabs.forEach((b,i)=>b.onclick=()=>{cat=i;render()});
 function score(){
  const x=RPG.rawBase(isoToday);
  one('#score').textContent=x+' / 100 XP';one('.base').style.setProperty('--v',x+'%');paintDay();paintHero();dashboard();if(!one('[data-page=profilo]').hidden)profile()
