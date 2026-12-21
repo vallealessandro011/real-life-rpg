@@ -42,7 +42,7 @@ const shelves=[
 ['Cucina','Prepara una ricetta nuova','minuti',20,60,150],
 ['Casa','Riordina uno spazio o fai manutenzione','minuti',15,45,120],
 ['Organizzazione','Pianifica e organizza i tuoi impegni','minuti',15,45]]],
-['Progetti','gem',0,'#83baef',[
+['Lavoro e progetti','gem',0,'#83baef',[
 ['Programmazione','Sviluppa una funzione del tuo progetto','minuti',20,60,150],
 ['Artigianato','Costruisci o ripara un oggetto','minuti',20,60,150],
 ['Ricerca','Confronta fonti e sintetizza ciò che impari','minuti',15,45,150]]]

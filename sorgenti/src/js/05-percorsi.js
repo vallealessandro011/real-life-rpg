@@ -1,11 +1,21 @@
 const mapKey='realLife.progression.1',baseOrder=[1,0,4,5,3,2],points=[15,30,60,100],bonus=[10,20,30,50],metals=['Bronzo','Argento','Oro','Cristallo'];
 let memory={},reliable=true;
 try{memory=JSON.parse(localStorage.getItem(mapKey))||{}}catch{reliable=false}
-// Mente ha due discipline nuove (posizioni 5 e 6): quelle create dal gruppo slittano di due, con i loro progressi
-if(RPG.state.catalogo!==2){
- const slitta=(o,re,f)=>Object.fromEntries(Object.entries(o).map(([k,v])=>{const m=k.match(re);return [m&&+m[1]>=5?f(+m[1]+2):k,v]}));
- memory=slitta(memory,/^1_(\d+)$/,n=>'1_'+n);RPG.state.completate=slitta(RPG.state.completate,/^1:(\d+)$/,n=>'1:'+n);
- RPG.state.nuoviRami=[];RPG.state.catalogo=2;RPG.save();if(Object.keys(memory).length)saveMap()
+// Quando una categoria riceve discipline nuove, quelle create dal gruppo cambiano posizione: qui si spostano con i loro progressi
+const aggiunteCatalogo=[[2,1,['Scoperte','Comunicazione']],[3,3,['Emozioni','Valori e scopo']],[3,8,['Carriera','Soldi']]];
+if(RPG.state.catalogo!==3){
+ let create=[];try{create=JSON.parse(localStorage.getItem('realLife.forge.1'))?.jobs||[]}catch{}
+ const da=RPG.state.catalogo||1,sposta={};
+ for(const [versione,c,nuove] of aggiunteCatalogo){
+  if(versione<=da)continue;
+  const basso=v=>String(v).trim().toLowerCase(),serie=shelves[c][4].map(v=>basso(v[0])),inizio=serie.length-nuove.length,prima=serie.slice(0,inizio),dopo=[...serie];
+  const nomi=[basso(shelves[c][0]),...(c===8?['progetti']:[])];
+  for(const v of create)if(nomi.includes(basso(v.cat)))for(const a of [prima,dopo])if(!a.includes(basso(v.branch)))a.push(basso(v.branch));
+  sposta[c]=j=>j<inizio?j:prima[j]?dopo.indexOf(prima[j]):j+nuove.length
+ }
+ const slitta=(o,segno)=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>{const [c,j]=k.split(segno);return [sposta[c]&&/^\d+$/.test(j)?c+segno+sposta[c](+j):k,v]}));
+ memory=slitta(memory,'_');RPG.state.completate=slitta(RPG.state.completate,':');if(RPG.state.prove)RPG.state.prove=slitta(RPG.state.prove,':');
+ RPG.state.nuoviRami=[];RPG.state.catalogo=3;RPG.save();if(Object.keys(memory).length)saveMap()
 }
 function saveMap(){try{localStorage.setItem(mapKey,JSON.stringify(memory))}catch{reliable=false}}
 const clock=['minuti',[30,120,300,600]],dayScale=['giorni',[3,7,14,30]];
@@ -20,12 +30,12 @@ const actions=[
  ['disegna una mappa del tuo percorso','prova una tecnica che conosci e descrivila','studia una via e disegnane le prese','pianifica un itinerario panoramico','fotografa tre dettagli lungo un percorso','inventa un esercizio da fare in squadra','disegna la sequenza della tua routine','crea una sequenza di otto passi','spiega una regola dello sport che pratichi'],
  ['scrivi un breve riassunto','analizza una posizione','registra un breve dialogo','crea una scheda con cinque domande','inventa un enigma con soluzione','spiega in cinque righe una cosa che non sapevi','registra un intervento di due minuti'],
  ['dipingi un paesaggio usando solo tre colori','scrivi una storia di cento parole','disegna un oggetto senza staccare la matita','componi una melodia di quattro battute','realizza un trittico fotografico'],
- ['prepara una routine essenziale con ciò che hai già','crea una breve playlist rilassante','scrivi una lettera al tuo io futuro','progetta una serata senza schermi'],
+ ['prepara una routine essenziale con ciò che hai già','crea una breve playlist rilassante','scrivi una lettera al tuo io futuro','progetta una serata senza schermi','scrivi quale emozione hai provato oggi e perché','racconta in cinque righe una scelta che rifaresti'],
  ['disegna la mappa di un quartiere','annota tre specie che hai osservato','racconta la storia di un luogo in cinque righe'],
  ['dedica una pausa a un’attività offline','crea un profilo di notifiche essenziali','scrivi tre alternative a un’abitudine che vuoi cambiare'],
  ['prepara una domanda per conoscere meglio un amico','proponi un’iniziativa per il quartiere','offri aiuto in un compito scelto insieme'],
  ['prepara una ricetta con ingredienti già disponibili','dai una seconda vita a un oggetto','pianifica tre priorità per la prossima settimana'],
- ['crea una piccola funzione e provane due casi','realizza un prototipo con materiale di recupero','confronta due fonti sulla stessa domanda']
+ ['crea una piccola funzione e provane due casi','realizza un prototipo con materiale di recupero','confronta due fonti sulla stessa domanda','descrivi in cinque righe il lavoro che vorresti fare','elenca tre spese che potresti ridurre']
 ];
 function regions(){
  return [...baseOrder,...shelves.map((s,i)=>i).slice(6)].map((c,a)=>{
@@ -56,7 +66,7 @@ function automatic(r){
 function totalR(r){return Math.round((info(r).extra+automatic(r))*100)/100}
 const nf=x=>x.toLocaleString('it-IT',{maximumFractionDigits:2});
 function amountR(r,x){
- const singles={libri:'libro',lingue:'lingua',giorni:'giorno',partite:'partita',sessioni:'sessione',minuti:'minuto',temi:'tema',interventi:'intervento'};
+ const singles={libri:'libro',lingue:'lingua',giorni:'giorno',partite:'partita',sessioni:'sessione',minuti:'minuto',temi:'tema',interventi:'intervento',scelte:'scelta',passi:'passo'};
  return nf(x)+' '+(x===1&&Object.hasOwn(singles,r.unit)?singles[r.unit]:r.unit)
 }
 function prizeR(r,i){return r.recipe?.[2]?.[i]||r.label+' · '+metals[i]}

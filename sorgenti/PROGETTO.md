@@ -87,7 +87,9 @@ Gli oggetti sono in `REGOLE.oggetti` (chiave `slot:variante` dell’Armadio). Og
 - **Livelli e rami**: i testi sono in `02-livelli.js`. Ogni sfida è fatta di parti («2 uscite tranquille + 1 uscita da 5 km») e si completa quando tutte lo sono; `recordsQ[id]` contiene una quantità per parte. Un livello si apre con 2, 3, 4 e 6 settimane completate di quello prima. Dall'Intermedio ci sono tre rami: si comincia da uno, gli altri si aprono quando il primo arriva ad Avanzato. `RPG.skill()` conta le settimane e `RPG.skillOpen()` dice cosa è aperto, leggendo solo `state.completate`.
 - **Identificativi**: 10000 + categoria × 2000 + disciplina × 20 + livello × 4 + ramo. Il vecchio catalogo e i vecchi rami (`02-catalogo.js`) restano solo per le sfide già salvate e per non spostare quelle create dal gruppo. Le vecchie sfide completate contano per i primi due livelli.
 - **Prova d'ingresso**: una volta per disciplina (`state.prove`) si può tentare una sfida Intermedio, senza penalità.
-- **Mente**: Lettura, Lingue, Studio, Scoperte, Comunicazione. Scacchi, Logica e Ricerca (`nascosteQ`) si vedono solo se hanno già dei progressi. `state.catalogo = 2` segna che le discipline create in Mente sono già state spostate di due posizioni.
+- **Mente**: Lettura, Lingue, Studio, Scoperte, Comunicazione. Scacchi, Logica e Ricerca (`nascosteQ`) si vedono solo se hanno già dei progressi. 
+- **Benessere** ha anche Emozioni, Valori e scopo. **Lavoro e progetti** (prima «Progetti»: `matchCat()` accetta ancora il vecchio nome) ha anche Carriera e Soldi.
+- **Aggiungere discipline**: sempre in fondo, con `push` in `02-livelli.js`, e una riga in `aggiunteCatalogo` (`05-percorsi.js`) che sposta i progressi delle discipline create dal gruppo. `state.catalogo` (ora 3) segna l'ultima conversione fatta.
 - In Percorsi ogni disciplina mostra l'albero dei livelli (`skillHTML()`) e i traguardi cumulativi.
 
 Lo stato del motore è alla versione 3: i salvataggi delle versioni precedenti ripartono dalla partita dimostrativa. Prima della messa online si toglie la partita dimostrativa (`seedDemo()` e i saldi in `fresh()`), così ognuno parte da zero.

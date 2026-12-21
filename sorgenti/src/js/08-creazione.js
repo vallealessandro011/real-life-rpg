@@ -6,7 +6,10 @@ const priceQ=q=>q.xp??rates[q.d],penQ=q=>q.pen??losses[q.d],costQ=q=>q.personal?
 const typeQ=q=>q.liv!==undefined?REGOLE.livelliSfida[q.liv].nome:q.d===3?'Epica':tiers[q.d];
 let vault={cats:[],jobs:[],won:[]},savedQ=true;
 function keepForge(){try{localStorage.setItem(forgeKey,JSON.stringify(vault));savedQ=true}catch{savedQ=false}}
-function matchCat(name){return shelves.findIndex(s=>s[0].toLowerCase()===cleanQ(name).toLowerCase())}
+function matchCat(name){
+ const n=cleanQ(name).toLowerCase();
+ return shelves.findIndex(s=>s[0].toLowerCase()===(n==='progetti'?'lavoro e progetti':n)) // il vecchio nome resta nelle sfide già create
+}
 function makeCat(c){
  if(matchCat(c.cat)>=0)return;
  shelves.push([cleanQ(c.cat),symbols[c.pic],c.path,swatches[c.tint],[]])

@@ -4,6 +4,8 @@
    L'identificativo dipende da categoria, disciplina, livello e ramo: si possono cambiare i testi, non l'ordine. */
 // discipline aggiunte in fondo alla categoria, dopo la creazione del vecchio catalogo per non spostarne gli identificativi
 shelves[1][4].push(['Scoperte','Informati su qualcosa di nuovo','temi'],['Comunicazione','Parla, spiega, argomenta','interventi']);
+shelves[3][4].push(['Emozioni','Riconosci e gestisci quello che provi','giorni'],['Valori e scopo','Chiarisci cosa conta per te e agisci di conseguenza','scelte']);
+shelves[8][4].push(['Carriera','Fai crescere il tuo lavoro','passi'],['Soldi','Tieni sotto controllo i tuoi soldi','giorni']);
 const nascosteQ=new Set(['1:1','1:4','8:2']); // Scacchi, Logica, Ricerca: restano solo a chi ha già dei progressi
 const livelliSfide={
 0:{
@@ -55,7 +57,11 @@ const livelliSfide={
 'Diario':[['3 giorni con 3 righe','5 giorni con 5 righe','5 giorni con 10 righe','4 giorni con 15 minuti di scrittura','7 giorni di diario + 1 rilettura della settimana'],
  [['Gratitudine','3 cose per cui sei grato'],['Riflessione','1 decisione ripensata'],['Obiettivi','1 obiettivo diviso in passi']]],
 'Sonno':[['3 notti a letto entro l’orario scelto','4 notti da almeno 7 ore','5 notti da almeno 7 ore, senza schermi nell’ultima mezz’ora','6 notti da almeno 7 ore, con orari entro 1 ora','7 notti da almeno 7 ore, con orari entro 30 minuti'],
- [['Orari','2 giorni di festa con la stessa sveglia'],['Preparazione','3 sere con un rito prima di dormire'],['Risveglio','3 mattine alzandoti alla prima sveglia']]]},
+ [['Orari','2 giorni di festa con la stessa sveglia'],['Preparazione','3 sere con un rito prima di dormire'],['Risveglio','3 mattine alzandoti alla prima sveglia']]],
+'Emozioni':[['3 giorni con un’emozione e la sua causa scritte','5 giorni con un’emozione e la sua causa scritte','5 giorni con un’emozione e la sua causa scritte + 1 reazione gestita in modo diverso','6 giorni con un’emozione e la sua causa scritte + 1 conversazione sincera su come stai','7 giorni con un’emozione e la sua causa scritte + 1 situazione difficile affrontata con calma'],
+ [['Riconoscere','3 emozioni descritte con parole precise'],['Gestire','2 pause di respiro prima di rispondere'],['Esprimere','1 bisogno detto con chiarezza a qualcuno']]],
+'Valori e scopo':[['3 valori importanti per te, scritti e spiegati','3 valori importanti per te, riletti + 1 scelta coerente con un valore','60 minuti di riflessione scritta + 2 scelte coerenti con i tuoi valori','1 obiettivo di vita scritto + 3 scelte coerenti con i tuoi valori','1 progetto di lungo periodo avviato + 1 bilancio scritto del tuo ultimo anno'],
+ [['Valori','1 abitudine confrontata con i tuoi valori'],['Direzione','1 passo verso un obiettivo lontano'],['Coraggio','1 cosa importante che rimandavi per paura']]]},
 4:{
 'Città':[['1 via o piazza mai vista','60 minuti in un quartiere nuovo','2 zone nuove + 1 mappa disegnata','1 itinerario a tema di 2 ore','1 itinerario fatto provare a un amico'],
  [['Quartieri','1 abitante o negoziante con cui parlare'],['Storia','1 storia del luogo ricostruita'],['Cibo','1 specialità locale assaggiata']]],
@@ -82,13 +88,17 @@ const livelliSfide={
  [['Tradizione','1 ricetta di famiglia o della tua zona'],['Mondo','1 piatto di un altro paese'],['Dolci','1 dolce fatto in casa']]],
 'Casa':[['1 cassetto o mensola in ordine','1 stanza in ordine','1 stanza in ordine + 1 piccola riparazione','2 stanze in ordine + 5 cose inutili date via','1 miglioramento della casa portato a termine'],
  [['Ordine','1 posto fisso per le cose fuori posto'],['Riparazioni','1 oggetto rotto sistemato'],['Meno cose','5 oggetti venduti, donati o riciclati']]],
-'Organizzazione':[['3 giorni con 3 priorità scritte','5 giorni con 3 priorità scritte','1 settimana pianificata + 1 revisione la domenica','1 settimana pianificata + 7 giorni con le spese segnate','1 settimana pianificata + 7 giorni con le spese segnate + 1 obiettivo del mese'],
- [['Tempo','2 blocchi di tempo protetti'],['Soldi','1 spesa inutile tagliata'],['Obiettivi','1 passo avanti misurabile']]]},
+'Organizzazione':[['3 giorni con 3 priorità scritte','5 giorni con 3 priorità scritte','1 settimana pianificata + 1 revisione la domenica','1 settimana pianificata + 7 giorni con 3 priorità scritte','1 settimana pianificata + 7 giorni con 3 priorità scritte + 1 obiettivo del mese'],
+ [['Tempo','2 blocchi di tempo protetti'],['Scadenze','1 pratica o scadenza sistemata in anticipo'],['Obiettivi','1 passo avanti misurabile']]]},
 8:{
 'Programmazione':[['90 minuti di programmazione + 1 esercizio finito','150 minuti di programmazione + 3 esercizi finiti','240 minuti di programmazione + 1 funzione che funziona','360 minuti di programmazione + 1 funzione con i test','480 minuti di programmazione + 1 versione usata da altri'],
  [['Siti','1 pagina migliorata'],['Giochi','1 meccanica di gioco provata'],['Automazioni','1 compito ripetitivo automatizzato']]],
 'Artigianato':[['60 minuti di lavoro + 1 tecnica imparata','120 minuti di lavoro + 1 oggetto semplice','180 minuti di lavoro + 1 oggetto utile','270 minuti di lavoro + 1 riparazione difficile','360 minuti di lavoro + 1 oggetto progettato da te'],
- [['Legno','1 incastro o finitura'],['Tessuti','1 cucitura nuova'],['Elettronica','1 circuito funzionante']]]}
+ [['Legno','1 incastro o finitura'],['Tessuti','1 cucitura nuova'],['Elettronica','1 circuito funzionante']]],
+'Carriera':[['1 obiettivo di lavoro scritto + 1 passo concreto','2 passi concreti + 1 curriculum o profilo aggiornato','3 passi concreti + 1 conversazione con chi fa quel lavoro','180 minuti di formazione + 2 contatti o candidature','300 minuti di formazione + 1 risultato presentato a qualcuno'],
+ [['Competenze','1 competenza nuova messa in pratica'],['Contatti','1 persona del settore conosciuta'],['Guida','1 decisione o attività di gruppo guidata da te']]],
+'Soldi':[['3 giorni con tutte le spese segnate','7 giorni con tutte le spese segnate + 1 spesa inutile tagliata','7 giorni con tutte le spese segnate + 1 bilancio del mese','7 giorni con tutte le spese segnate + 1 somma messa da parte + 1 confronto tra due offerte','7 giorni con tutte le spese segnate + 1 piano di risparmio a 12 mesi'],
+ [['Risparmio','1 giorno senza spese non necessarie'],['Bilancio','1 categoria di spesa con un tetto rispettato'],['Educazione finanziaria','1 argomento sui soldi studiato da due fonti']]]}
 };
 const ID_LIVELLI=RPG.ID_LIVELLI,livelliQ=new Map();
 const partiQ=testo=>testo.split(' + ').map(p=>{const [,n,t]=p.match(/^(\d+) (.+)$/);return {n:+n,t,u:t.match(/^[^\s,]+/)[0]}});
