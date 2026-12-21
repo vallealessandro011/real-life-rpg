@@ -134,7 +134,7 @@ function mapView(a,b){
  all('.revealR').forEach(btn=>btn.onclick=()=>unlockAction(r,+btn.dataset.step));
  t.querySelector('.introR').insertAdjacentHTML('beforeend',sources(r).map(q=>'<a class="textLink" href="#sfide/'+q+'">Sfida · '+formatQ(q)+' ›</a>').join('')+'<a class="textLink" href="#sfide/ramo/'+g.c+(r.legacy?'':'/'+b)+'">'+(r.legacy?'Catalogo · '+name:'Sfide di '+r.label)+' ›</a>');
  if(id.startsWith('cal')){cat=+id[3];render();one('#calHost').append(one('.cal'))}
- if(id==='ch0')t.insertAdjacentHTML('beforeend','<a class="key full" href="#sfide/impresa">Impresa · Mezza maratona ›</a>');
+ if(id==='ch0')t.insertAdjacentHTML('beforeend','<a class="key full" href="#sfide/impresa">Scegli la tua Impresa ›</a>');
  if(id==='skin')t.insertAdjacentHTML('beforeend','<a class="key full" href="#oggi">Skincare · Apri Oggi ›</a>');
  const container=one('[data-page="percorsi"]');
  container.insertAdjacentHTML('beforeend','<div id="objectives"><div id="goals"></div><form class="box"><label for="goal">Aggiungi un obiettivo per oggi</label><input id="goal" maxlength="60" required autocomplete="off" placeholder="Scrivi il tuo obiettivo"><button class="key full">Aggiungi a Oggi</button><p class="fine note">Gli obiettivi personali non modificano gli XP. Restano fino al ricaricamento.</p></form></div>');

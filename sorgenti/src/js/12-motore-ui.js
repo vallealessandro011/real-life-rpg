@@ -157,14 +157,19 @@ function syncChallenges(){
  paintHero()
 }
 
-function mountImpresa(){
- const card=cs[2];if(!card||card.querySelector('#impresaBtn'))return;
- const done=RPG.state.imprese['mezza-maratona'];
- card.querySelector('.note').textContent=done?'Completata il '+done.split('-').reverse().join('/')+' · cancello del livello 20 aperto':'Vale come sfida epica: +300 XP · Sblocca il cancello del livello 20';
- if(!done){
-  card.insertAdjacentHTML('beforeend','<button class="key full" id="impresaBtn">Ho completato l’Impresa</button>');
-  one('#impresaBtn').onclick=()=>show('cup','Mezza maratona','Confermi di aver completato la mezza maratona? Ricevi 300 XP e apri il cancello del livello 20. Il gruppo potrà vederlo.',[['Confermo',()=>{RPG.completeImpresa('mezza-maratona');one('#impresaBtn')?.remove();mountImpresa();paintHero()}]])
- }
+function mountImpresa(){ // scheda Imprese: se ne sceglie una, si completa e si apre il cancello
+ const card=cs[2],lv=REGOLE.cancelli[0].livello,xp=REGOLE.difficolta[3].xp,mia=RPG.state.impresaScelta,aperta=RPG.impresaAperta();if(!card)return;
+ const fatte=Object.entries(RPG.state.imprese),day=d=>d.split('-').reverse().join('/');
+ const riga=(id,extra)=>{const m=REGOLE.imprese[id];return '<div class="baseRow">'+icon(shelves[m.scaffale][1],24)+'<span><strong>'+m.nome+'</strong><small>'+shelves[m.scaffale][0]+' · '+m.testo+'</small></span>'+extra+'</div>'};
+ card.innerHTML='<div class="row"><b class="pair">'+icon('cup',32)+'Impresa</b><span class="xp">+'+xp+' XP</span></div>'+
+  (fatte.length?'<h3>Impresa completata</h3>'+fatte.map(([id,d])=>riga(id,'<b class="xp">'+day(d)+'</b>')).join('')+'<p class="fine note">Il cancello del livello '+lv+' è aperto.</p>':'')+
+  (!aperta?'':mia?'<h3>La tua Impresa</h3>'+riga(mia.id,'')+'<p class="fine note">Scelta il '+day(mia.dal)+'. Conta quello che fai da questo giorno.</p><button class="key full" id="impresaBtn">Ho completato l’Impresa</button><button class="textLink" id="impresaSwap">Cambia Impresa</button>':
+  '<h3>Scegli la tua Impresa</h3><p class="fine note">Ne basta una per aprire il livello '+lv+'. Puoi cambiarla finché non l’hai completata, ma si riparte da capo.</p>'+Object.keys(REGOLE.imprese).map(id=>riga(id,'<button class="key" data-impresa="'+id+'">Scegli</button>')).join(''));
+ card.querySelectorAll('[data-impresa]').forEach(b=>b.onclick=()=>{RPG.chooseImpresa(b.dataset.impresa);mountImpresa();card.scrollIntoView({block:'start'})});
+ if(!mia||!aperta)return;
+ const m=REGOLE.imprese[mia.id];
+ one('#impresaBtn').onclick=()=>show('cup',m.nome,m.testo+' Confermi di averla completata? Ricevi '+xp+' XP e apri il cancello del livello '+lv+'. Dopo la conferma non potrai sceglierne un’altra.',[['Confermo',()=>{RPG.completeImpresa(mia.id);mountImpresa();paintHero()}]]);
+ one('#impresaSwap').onclick=()=>show('flag','Cambia Impresa','Quello che hai fatto per '+m.nome+' non conterà per la nuova Impresa.',[['Scegli un’altra',()=>{delete RPG.state.impresaScelta;RPG.save();mountImpresa()}]])
 }
 
 function setupMotore(){

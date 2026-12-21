@@ -150,4 +150,11 @@ test('passaggio agli XP fissi: i giorni passati e quello in corso non cambiano',
  R.load();assert.strictEqual(R.state.puntiDal,'2026-12-22');assert.strictEqual(R.rawBase('2026-12-21'),50);assert.strictEqual(R.lifetime(),50);
  R.toggle('lingua',true);assert.strictEqual(R.lifetime(),100);
  set('2026-12-22');R.catchUp();assert.strictEqual(R.streak(),1);R.toggle('lettura',true);assert.strictEqual(R.lifetime(),110)});
+test('il livello 20 si apre con un’Impresa a scelta, una sola volta',()=>{const {R,REGOLE}=engine('2026-12-21');blank(R,'2026-12-21');
+ for(const m of Object.values(R.REGOLE.imprese))assert.ok(m.cat>=0&&m.cat<6&&m.testo);
+ assert.strictEqual(new Set(Object.values(R.REGOLE.imprese).map(m=>m.scaffale)).size,9);
+ R.state.saldoIniziale=R.totalFor(22);assert.strictEqual(R.hero().livello,19);
+ assert.ok(R.chooseImpresa('sei-libri'));assert.strictEqual(R.hero().livello,19);
+ assert.ok(R.completeImpresa('sei-libri'));assert.strictEqual(R.hero().livello,22);const xp=R.lifetime();
+ assert.strictEqual(R.completeImpresa('mezza-maratona'),false);assert.strictEqual(R.chooseImpresa('opera'),false);assert.strictEqual(R.lifetime(),xp)});
 console.log(ok+' test superati');

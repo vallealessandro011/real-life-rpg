@@ -19,8 +19,20 @@ const REGOLE={
  motiviEsenzione:['Viaggio di 4 ore o più','Malattia','Infortunio','Imprevisto serio'],
  decadimento:{dopoGiorni:3,quota:0.05}, // dal 4º giorno feriale inattivo, −5% del salto di livello al giorno
  ranghi:['Recluta','Esploratore','Viandante','Artigiano','Veterano','Maestro','Architetto','Mentore','Pioniere','Campione','Leggenda'],
- cancelli:[{livello:20,impresa:'mezza-maratona'}],
- imprese:{'mezza-maratona':{nome:'Mezza maratona',cat:1}},
+ cancelli:[{livello:20,imprese:1}], // Imprese completate in tutto per aprire il cancello: ogni giocatore sceglie quale
+ // scaffale = categoria del catalogo, cat = percorso che riceve gli XP. Le prove si contano da quando si sceglie l'Impresa
+ imprese:{
+  'mezza-maratona':{nome:'Mezza maratona',cat:1,scaffale:0,testo:'Corri 21,1 km in una sola uscita.'},
+  'sei-libri':{nome:'Sei libri',cat:0,scaffale:1,testo:'Leggi 6 libri interi.'},
+  'conversazione':{nome:'Conversazione in un’altra lingua',cat:0,scaffale:1,testo:'Parla per 30 minuti con qualcuno in una lingua che stai imparando, senza tradurre.'},
+  'opera':{nome:'Opera completa',cat:5,scaffale:2,testo:'Lavora almeno 40 ore a un’opera, finiscila e mostrala al gruppo.'},
+  'calma':{nome:'Sessanta giorni di calma',cat:4,scaffale:3,testo:'Medita almeno 10 minuti al giorno per 60 giorni, anche non di fila.'},
+  'dieci-luoghi':{nome:'Dieci luoghi nuovi',cat:2,scaffale:4,testo:'Visita 10 luoghi dove non sei mai stato e fai una foto in ognuno.'},
+  'sessanta-senza':{nome:'Sessanta giorni senza',cat:3,scaffale:5,testo:'Passa 60 giorni di fila senza un’abitudine che vuoi lasciare.'},
+  'volontariato':{nome:'Venti ore per gli altri',cat:4,scaffale:6,testo:'Dedica 20 ore al volontariato o a un aiuto concreto.'},
+  'cinquanta-pasti':{nome:'Cinquanta pasti',cat:4,scaffale:7,testo:'Cucina 50 pasti da zero, con almeno 10 ricette nuove.'},
+  'progetto':{nome:'Progetto finito',cat:0,scaffale:8,testo:'Porta a termine un tuo progetto e fallo usare ad almeno una persona.'}
+ },
  traguardiMissione:[7,30,100,180,365],     // giorni completati per i gradi I–V
  premiTraguardo:[25,50,100,200,400],        // XP personali per grado
  gradi:['I','II','III','IV','V'],
@@ -298,9 +310,13 @@ const RPG=(()=>{
   const r=loss(pen,cat);add('sfida-mancata:'+weekKey(date)+':'+id,{data:date,importo:-r.amount,tipo:'penalita',cat,stagione:!personale,nota:nome+' non completata'+r.nota});save()
  }
  function reopenChallenge(id,date=clock()){const r=remove('sfida-mancata:'+weekKey(date)+':'+id);if(r)save();return r}
+ // ogni cancello richiede un'Impresa a scelta: se ne completa una per cancello, così il premio è uguale per tutti
+ const impreseFatte=()=>Object.keys(state.imprese).length;
+ const impresaAperta=()=>impreseFatte()<Math.max(...REGOLE.cancelli.map(c=>c.imprese));
+ function chooseImpresa(id){if(!REGOLE.imprese[id]||state.imprese[id]||!impresaAperta())return false;state.impresaScelta={id,dal:clock()};save();return true}
  function completeImpresa(id,date=clock()){
-  const imp=REGOLE.imprese[id];if(!imp||state.imprese[id])return false;
-  state.imprese[id]=date;
+  const imp=REGOLE.imprese[id];if(!imp||state.imprese[id]||!impresaAperta())return false;
+  state.imprese[id]=date;delete state.impresaScelta;
   const r=gain(REGOLE.difficolta[3].xp,1,['xp','sfide'],imp.cat);
   add('impresa:'+id,{data:date,importo:r.amount,tipo:'impresa',cat:imp.cat,nota:imp.nome+r.nota});
   checkItems(date);save();return true
@@ -372,11 +388,11 @@ const RPG=(()=>{
  function hero(extra=0){ // extra: XP personali calcolati fuori (traguardi dei percorsi)
   const xp=Math.max(0,lifetime(extra)),raw=levelFrom(xp);
   let lv=raw,gate=null;
-  for(const c of REGOLE.cancelli)if(raw.livello>=c.livello&&!state.imprese[c.impresa]){lv=levelFrom(totalFor(c.livello)-1);gate=c;break}
-  const next=REGOLE.cancelli.find(c=>!state.imprese[c.impresa]&&c.livello>lv.livello)||gate;
+  for(const c of REGOLE.cancelli)if(raw.livello>=c.livello&&impreseFatte()<c.imprese){lv=levelFrom(totalFor(c.livello)-1);gate=c;break}
+  const next=REGOLE.cancelli.find(c=>impreseFatte()<c.imprese&&c.livello>lv.livello)||gate;
   return {xp,livello:lv.livello,rango:rankOf(lv.livello),base:lv.base,prossimo:lv.prossimo,salto:lv.salto,
-   bloccato:gate?{livello:gate.livello,impresa:REGOLE.imprese[gate.impresa].nome}:null,
-   cancello:next?{livello:next.livello,impresa:REGOLE.imprese[next.impresa].nome}:null,
+   bloccato:gate?{livello:gate.livello}:null,
+   cancello:next?{livello:next.livello}:null,
    serie:streak(),moltiplicatore:multFor(streak()),scudi:state.inventario.scudi}
  }
  function categories(extra=[]){
@@ -535,7 +551,7 @@ const RPG=(()=>{
  return {REGOLE,load,save,reset,newGame,claimBoss,get state(){return state},set state(s){state=s},
   setClock(f){clock=f},today:()=>clock(),iso,addDays,isRest,weekKey,
   step,levelFrom,totalFor,rankOf,points,missionsFor,penaltyOf,toggle,exempt,exemptionsLeft,closeDay,catchUp,
-  rawBase,streak,multFor,multOn,creditChallenge,uncreditChallenge,failChallenge,reopenChallenge,completeImpresa,
+  rawBase,streak,multFor,multOn,creditChallenge,uncreditChallenge,failChallenge,reopenChallenge,completeImpresa,chooseImpresa,impresaAperta,
   medals,hero,categories,useShield,preview:t=>expand({tipo:t}),plan,joined,startsToday,addMission,changeSlot,changeCost,branchCount,branchLevel,owns,equipped,bonus,checkItems,grantItem,setEquip,unlockText,effectText,activeEffects,seasonXP,pack,setMissions,lifetime,
   movements:()=>[...state.registro].sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0),
   tierOf:d=>REGOLE.difficolta[d]}

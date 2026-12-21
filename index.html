@@ -569,8 +569,20 @@ const REGOLE={
  motiviEsenzione:['Viaggio di 4 ore o più','Malattia','Infortunio','Imprevisto serio'],
  decadimento:{dopoGiorni:3,quota:0.05}, // dal 4º giorno feriale inattivo, −5% del salto di livello al giorno
  ranghi:['Recluta','Esploratore','Viandante','Artigiano','Veterano','Maestro','Architetto','Mentore','Pioniere','Campione','Leggenda'],
- cancelli:[{livello:20,impresa:'mezza-maratona'}],
- imprese:{'mezza-maratona':{nome:'Mezza maratona',cat:1}},
+ cancelli:[{livello:20,imprese:1}], // Imprese completate in tutto per aprire il cancello: ogni giocatore sceglie quale
+ // scaffale = categoria del catalogo, cat = percorso che riceve gli XP. Le prove si contano da quando si sceglie l'Impresa
+ imprese:{
+  'mezza-maratona':{nome:'Mezza maratona',cat:1,scaffale:0,testo:'Corri 21,1 km in una sola uscita.'},
+  'sei-libri':{nome:'Sei libri',cat:0,scaffale:1,testo:'Leggi 6 libri interi.'},
+  'conversazione':{nome:'Conversazione in un’altra lingua',cat:0,scaffale:1,testo:'Parla per 30 minuti con qualcuno in una lingua che stai imparando, senza tradurre.'},
+  'opera':{nome:'Opera completa',cat:5,scaffale:2,testo:'Lavora almeno 40 ore a un’opera, finiscila e mostrala al gruppo.'},
+  'calma':{nome:'Sessanta giorni di calma',cat:4,scaffale:3,testo:'Medita almeno 10 minuti al giorno per 60 giorni, anche non di fila.'},
+  'dieci-luoghi':{nome:'Dieci luoghi nuovi',cat:2,scaffale:4,testo:'Visita 10 luoghi dove non sei mai stato e fai una foto in ognuno.'},
+  'sessanta-senza':{nome:'Sessanta giorni senza',cat:3,scaffale:5,testo:'Passa 60 giorni di fila senza un’abitudine che vuoi lasciare.'},
+  'volontariato':{nome:'Venti ore per gli altri',cat:4,scaffale:6,testo:'Dedica 20 ore al volontariato o a un aiuto concreto.'},
+  'cinquanta-pasti':{nome:'Cinquanta pasti',cat:4,scaffale:7,testo:'Cucina 50 pasti da zero, con almeno 10 ricette nuove.'},
+  'progetto':{nome:'Progetto finito',cat:0,scaffale:8,testo:'Porta a termine un tuo progetto e fallo usare ad almeno una persona.'}
+ },
  traguardiMissione:[7,30,100,180,365],     // giorni completati per i gradi I–V
  premiTraguardo:[25,50,100,200,400],        // XP personali per grado
  gradi:['I','II','III','IV','V'],
@@ -848,9 +860,13 @@ const RPG=(()=>{
   const r=loss(pen,cat);add('sfida-mancata:'+weekKey(date)+':'+id,{data:date,importo:-r.amount,tipo:'penalita',cat,stagione:!personale,nota:nome+' non completata'+r.nota});save()
  }
  function reopenChallenge(id,date=clock()){const r=remove('sfida-mancata:'+weekKey(date)+':'+id);if(r)save();return r}
+ // ogni cancello richiede un'Impresa a scelta: se ne completa una per cancello, così il premio è uguale per tutti
+ const impreseFatte=()=>Object.keys(state.imprese).length;
+ const impresaAperta=()=>impreseFatte()<Math.max(...REGOLE.cancelli.map(c=>c.imprese));
+ function chooseImpresa(id){if(!REGOLE.imprese[id]||state.imprese[id]||!impresaAperta())return false;state.impresaScelta={id,dal:clock()};save();return true}
  function completeImpresa(id,date=clock()){
-  const imp=REGOLE.imprese[id];if(!imp||state.imprese[id])return false;
-  state.imprese[id]=date;
+  const imp=REGOLE.imprese[id];if(!imp||state.imprese[id]||!impresaAperta())return false;
+  state.imprese[id]=date;delete state.impresaScelta;
   const r=gain(REGOLE.difficolta[3].xp,1,['xp','sfide'],imp.cat);
   add('impresa:'+id,{data:date,importo:r.amount,tipo:'impresa',cat:imp.cat,nota:imp.nome+r.nota});
   checkItems(date);save();return true
@@ -922,11 +938,11 @@ const RPG=(()=>{
  function hero(extra=0){ // extra: XP personali calcolati fuori (traguardi dei percorsi)
   const xp=Math.max(0,lifetime(extra)),raw=levelFrom(xp);
   let lv=raw,gate=null;
-  for(const c of REGOLE.cancelli)if(raw.livello>=c.livello&&!state.imprese[c.impresa]){lv=levelFrom(totalFor(c.livello)-1);gate=c;break}
-  const next=REGOLE.cancelli.find(c=>!state.imprese[c.impresa]&&c.livello>lv.livello)||gate;
+  for(const c of REGOLE.cancelli)if(raw.livello>=c.livello&&impreseFatte()<c.imprese){lv=levelFrom(totalFor(c.livello)-1);gate=c;break}
+  const next=REGOLE.cancelli.find(c=>impreseFatte()<c.imprese&&c.livello>lv.livello)||gate;
   return {xp,livello:lv.livello,rango:rankOf(lv.livello),base:lv.base,prossimo:lv.prossimo,salto:lv.salto,
-   bloccato:gate?{livello:gate.livello,impresa:REGOLE.imprese[gate.impresa].nome}:null,
-   cancello:next?{livello:next.livello,impresa:REGOLE.imprese[next.impresa].nome}:null,
+   bloccato:gate?{livello:gate.livello}:null,
+   cancello:next?{livello:next.livello}:null,
    serie:streak(),moltiplicatore:multFor(streak()),scudi:state.inventario.scudi}
  }
  function categories(extra=[]){
@@ -1085,7 +1101,7 @@ const RPG=(()=>{
  return {REGOLE,load,save,reset,newGame,claimBoss,get state(){return state},set state(s){state=s},
   setClock(f){clock=f},today:()=>clock(),iso,addDays,isRest,weekKey,
   step,levelFrom,totalFor,rankOf,points,missionsFor,penaltyOf,toggle,exempt,exemptionsLeft,closeDay,catchUp,
-  rawBase,streak,multFor,multOn,creditChallenge,uncreditChallenge,failChallenge,reopenChallenge,completeImpresa,
+  rawBase,streak,multFor,multOn,creditChallenge,uncreditChallenge,failChallenge,reopenChallenge,completeImpresa,chooseImpresa,impresaAperta,
   medals,hero,categories,useShield,preview:t=>expand({tipo:t}),plan,joined,startsToday,addMission,changeSlot,changeCost,branchCount,branchLevel,owns,equipped,bonus,checkItems,grantItem,setEquip,unlockText,effectText,activeEffects,seasonXP,pack,setMissions,lifetime,
   movements:()=>[...state.registro].sort((a,b)=>a.data<b.data?1:a.data>b.data?-1:0),
   tierOf:d=>REGOLE.difficolta[d]}
@@ -1107,7 +1123,7 @@ const items={
  shield:['2 scudi','Ogni scudo annulla una penalità. Con il boss del mese potete vincerne uno a testa.',[['Apri Armadio',()=>openWard(3)]]],
  book:['Libro delle missioni','Registra la lettura di un capitolo nella Base di oggi per ottenere 10 XP.',[['Vai alle missioni',()=>location.hash='oggi']]],
  gem:['Gemma dei percorsi','Anteprima di un oggetto collezionabile. Ogni categoria ha un livello indipendente.',[['Vedi i percorsi',()=>location.hash='percorsi']]],
- cup:['Trofei e imprese','Mezza maratona · +300 XP. Completa l’impresa per sbloccare il livello 20.'],
+ cup:['Trofei e imprese','Completa un’Impresa a tua scelta: +300 XP e si apre il livello 20.',[['Vedi le Imprese',()=>location.hash='sfide/impresa']]],
  chest:['Baule dei premi','Boss del mese · 100 km corsi insieme. Al traguardo ogni giocatore riceve uno scudo.',[['Anteprima ricompensa',()=>show('shield','Premio del gruppo','Uno scudo a testa al raggiungimento dei 100 km. Annulla una penalità.',[['Prova sull’avatar',()=>openWard(3)]])],['Vedi il gruppo',()=>location.hash='gruppo']]],
  bell:['Notifiche','Mancano 10 giorni alla fine della stagione di dicembre.']};
 all('#iale path').forEach(p=>p.dataset.color=p.getAttribute('fill'));
@@ -1566,7 +1582,7 @@ function mapView(a,b){
  all('.revealR').forEach(btn=>btn.onclick=()=>unlockAction(r,+btn.dataset.step));
  t.querySelector('.introR').insertAdjacentHTML('beforeend',sources(r).map(q=>'<a class="textLink" href="#sfide/'+q+'">Sfida · '+formatQ(q)+' ›</a>').join('')+'<a class="textLink" href="#sfide/ramo/'+g.c+(r.legacy?'':'/'+b)+'">'+(r.legacy?'Catalogo · '+name:'Sfide di '+r.label)+' ›</a>');
  if(id.startsWith('cal')){cat=+id[3];render();one('#calHost').append(one('.cal'))}
- if(id==='ch0')t.insertAdjacentHTML('beforeend','<a class="key full" href="#sfide/impresa">Impresa · Mezza maratona ›</a>');
+ if(id==='ch0')t.insertAdjacentHTML('beforeend','<a class="key full" href="#sfide/impresa">Scegli la tua Impresa ›</a>');
  if(id==='skin')t.insertAdjacentHTML('beforeend','<a class="key full" href="#oggi">Skincare · Apri Oggi ›</a>');
  const container=one('[data-page="percorsi"]');
  container.insertAdjacentHTML('beforeend','<div id="objectives"><div id="goals"></div><form class="box"><label for="goal">Aggiungi un obiettivo per oggi</label><input id="goal" maxlength="60" required autocomplete="off" placeholder="Scrivi il tuo obiettivo"><button class="key full">Aggiungi a Oggi</button><p class="fine note">Gli obiettivi personali non modificano gli XP. Restano fino al ricaricamento.</p></form></div>');
@@ -1597,7 +1613,7 @@ function profile(){
  }).join('');
  one('#explain').textContent='Ogni categoria ha il suo livello: contano missioni della base, sfide, traguardi dei percorsi e saldi iniziali.';
  all('#skills .skill').forEach(el=>el.classList.toggle('wide',el.querySelector('em').textContent.length>7));const h=RPG.hero(perc()),nx=REGOLE.serie.slice().reverse().find(x=>x.giorni>h.serie);
- const badges=[['fire','Serie',h.serie+(h.serie===1?' giorno':' giorni'),'Serie di '+h.serie+' giorni','Moltiplicatore attuale ×'+String(h.moltiplicatore).replace('.',',')+'.'+(nx?' A '+nx.giorni+' giorni sale a ×'+String(nx.molt).replace('.',',')+'.':'')+' Un giorno conta se completi almeno metà della base; weekend ed esenzioni non interrompono la serie.'],['cup',h.rango,'Lv '+h.livello,'Rango '+h.rango,'Sei al livello '+h.livello+' con '+integer(h.xp)+' XP totali.'+(h.bloccato?' Il cancello del livello '+h.bloccato.livello+' è chiuso: completa l’Impresa '+h.bloccato.impresa+'.':h.cancello?' Il prossimo cancello è al livello '+h.cancello.livello+' ('+h.cancello.impresa+').':'')],['shield','Boss','72 / 100 km','Boss del mese','Correte 100 km insieme per ottenere uno scudo a testa.']];
+ const badges=[['fire','Serie',h.serie+(h.serie===1?' giorno':' giorni'),'Serie di '+h.serie+' giorni','Moltiplicatore attuale ×'+String(h.moltiplicatore).replace('.',',')+'.'+(nx?' A '+nx.giorni+' giorni sale a ×'+String(nx.molt).replace('.',',')+'.':'')+' Un giorno conta se completi almeno metà della base; weekend ed esenzioni non interrompono la serie.'],['cup',h.rango,'Lv '+h.livello,'Rango '+h.rango,'Sei al livello '+h.livello+' con '+integer(h.xp)+' XP totali.'+(h.bloccato?' Il cancello del livello '+h.bloccato.livello+' è chiuso: completa un’Impresa a tua scelta.':h.cancello?' Il prossimo cancello è al livello '+h.cancello.livello+': si apre con un’Impresa a tua scelta.':'')],['shield','Boss','72 / 100 km','Boss del mese','Correte 100 km insieme per ottenere uno scudo a testa.']];
  one('#awards').innerHTML=badges.map(([id,n,v],i)=>'<button class="prize '+(i===2?'locked':'')+'">'+icon(id,37)+n+'<small>'+v+'</small></button>').join('');
  all('.prize').forEach((v,i)=>v.onclick=()=>{let [id,n,x,t,d]=badges[i];show(id,t,d,i===2?[['Vai al gruppo',()=>location.hash='gruppo']]:[])});
  one('#gateIcon').innerHTML=icon(RPG.state.imprese['mezza-maratona']?'cup':'lock',26);paintMedals();
@@ -2190,14 +2206,19 @@ function syncChallenges(){
  paintHero()
 }
 
-function mountImpresa(){
- const card=cs[2];if(!card||card.querySelector('#impresaBtn'))return;
- const done=RPG.state.imprese['mezza-maratona'];
- card.querySelector('.note').textContent=done?'Completata il '+done.split('-').reverse().join('/')+' · cancello del livello 20 aperto':'Vale come sfida epica: +300 XP · Sblocca il cancello del livello 20';
- if(!done){
-  card.insertAdjacentHTML('beforeend','<button class="key full" id="impresaBtn">Ho completato l’Impresa</button>');
-  one('#impresaBtn').onclick=()=>show('cup','Mezza maratona','Confermi di aver completato la mezza maratona? Ricevi 300 XP e apri il cancello del livello 20. Il gruppo potrà vederlo.',[['Confermo',()=>{RPG.completeImpresa('mezza-maratona');one('#impresaBtn')?.remove();mountImpresa();paintHero()}]])
- }
+function mountImpresa(){ // scheda Imprese: se ne sceglie una, si completa e si apre il cancello
+ const card=cs[2],lv=REGOLE.cancelli[0].livello,xp=REGOLE.difficolta[3].xp,mia=RPG.state.impresaScelta,aperta=RPG.impresaAperta();if(!card)return;
+ const fatte=Object.entries(RPG.state.imprese),day=d=>d.split('-').reverse().join('/');
+ const riga=(id,extra)=>{const m=REGOLE.imprese[id];return '<div class="baseRow">'+icon(shelves[m.scaffale][1],24)+'<span><strong>'+m.nome+'</strong><small>'+shelves[m.scaffale][0]+' · '+m.testo+'</small></span>'+extra+'</div>'};
+ card.innerHTML='<div class="row"><b class="pair">'+icon('cup',32)+'Impresa</b><span class="xp">+'+xp+' XP</span></div>'+
+  (fatte.length?'<h3>Impresa completata</h3>'+fatte.map(([id,d])=>riga(id,'<b class="xp">'+day(d)+'</b>')).join('')+'<p class="fine note">Il cancello del livello '+lv+' è aperto.</p>':'')+
+  (!aperta?'':mia?'<h3>La tua Impresa</h3>'+riga(mia.id,'')+'<p class="fine note">Scelta il '+day(mia.dal)+'. Conta quello che fai da questo giorno.</p><button class="key full" id="impresaBtn">Ho completato l’Impresa</button><button class="textLink" id="impresaSwap">Cambia Impresa</button>':
+  '<h3>Scegli la tua Impresa</h3><p class="fine note">Ne basta una per aprire il livello '+lv+'. Puoi cambiarla finché non l’hai completata, ma si riparte da capo.</p>'+Object.keys(REGOLE.imprese).map(id=>riga(id,'<button class="key" data-impresa="'+id+'">Scegli</button>')).join(''));
+ card.querySelectorAll('[data-impresa]').forEach(b=>b.onclick=()=>{RPG.chooseImpresa(b.dataset.impresa);mountImpresa();card.scrollIntoView({block:'start'})});
+ if(!mia||!aperta)return;
+ const m=REGOLE.imprese[mia.id];
+ one('#impresaBtn').onclick=()=>show('cup',m.nome,m.testo+' Confermi di averla completata? Ricevi '+xp+' XP e apri il cancello del livello '+lv+'. Dopo la conferma non potrai sceglierne un’altra.',[['Confermo',()=>{RPG.completeImpresa(mia.id);mountImpresa();paintHero()}]]);
+ one('#impresaSwap').onclick=()=>show('flag','Cambia Impresa','Quello che hai fatto per '+m.nome+' non conterà per la nuova Impresa.',[['Scegli un’altra',()=>{delete RPG.state.impresaScelta;RPG.save();mountImpresa()}]])
 }
 
 function setupMotore(){

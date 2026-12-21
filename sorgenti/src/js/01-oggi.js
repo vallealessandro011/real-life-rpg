@@ -15,7 +15,7 @@ const items={
  shield:['2 scudi','Ogni scudo annulla una penalità. Con il boss del mese potete vincerne uno a testa.',[['Apri Armadio',()=>openWard(3)]]],
  book:['Libro delle missioni','Registra la lettura di un capitolo nella Base di oggi per ottenere 10 XP.',[['Vai alle missioni',()=>location.hash='oggi']]],
  gem:['Gemma dei percorsi','Anteprima di un oggetto collezionabile. Ogni categoria ha un livello indipendente.',[['Vedi i percorsi',()=>location.hash='percorsi']]],
- cup:['Trofei e imprese','Mezza maratona · +300 XP. Completa l’impresa per sbloccare il livello 20.'],
+ cup:['Trofei e imprese','Completa un’Impresa a tua scelta: +300 XP e si apre il livello 20.',[['Vedi le Imprese',()=>location.hash='sfide/impresa']]],
  chest:['Baule dei premi','Boss del mese · 100 km corsi insieme. Al traguardo ogni giocatore riceve uno scudo.',[['Anteprima ricompensa',()=>show('shield','Premio del gruppo','Uno scudo a testa al raggiungimento dei 100 km. Annulla una penalità.',[['Prova sull’avatar',()=>openWard(3)]])],['Vedi il gruppo',()=>location.hash='gruppo']]],
  bell:['Notifiche','Mancano 10 giorni alla fine della stagione di dicembre.']};
 all('#iale path').forEach(p=>p.dataset.color=p.getAttribute('fill'));
