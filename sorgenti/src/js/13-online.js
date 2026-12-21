@@ -16,7 +16,7 @@ var ONLINE_BOARD=null;
 function onlineKeys(){return Object.keys(localStorage).filter(k=>k.startsWith('realLife.')&&!k.startsWith('realLife.cloud.'))}
 function onlineSummary(){
  const h=RPG.hero(perc()),m=RPG.today().slice(0,7);
- return {livello:h.livello,rango:h.rango,xp:h.xp,serie:h.serie,stagione:{[m]:RPG.seasonXP()},look:[...look],categorie:RPG.joined().map(c=>shelves[c][0])}
+ return {livello:h.livello,rango:h.rango,xp:h.xp,serie:h.serie,stagione:{[m]:RPG.seasonXP()},look:[...look],categorie:[...new Set(RPG.joined().map(c=>ambitoDi(c).nome))]}
 }
 let pushTimer=null;
 function schedulePush(){if(!ONLINE)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushNow,2500)}

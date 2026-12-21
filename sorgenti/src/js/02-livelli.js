@@ -6,7 +6,17 @@
 shelves[1][4].push(['Scoperte','Informati su qualcosa di nuovo','temi'],['Comunicazione','Parla, spiega, argomenta','interventi']);
 shelves[3][4].push(['Emozioni','Riconosci e gestisci quello che provi','giorni'],['Valori e scopo','Chiarisci cosa conta per te e agisci di conseguenza','scelte']);
 shelves[8][4].push(['Carriera','Fai crescere il tuo lavoro','passi'],['Soldi','Tieni sotto controllo i tuoi soldi','giorni']);
-const nascosteQ=new Set(['1:1','1:4','8:2']); // Scacchi, Logica, Ricerca: restano solo a chi ha già dei progressi
+shelves[3][4].push(['Doccia fredda','Chiudi la doccia con l’acqua fredda','giorni']);
+shelves[4][4].push(['Avventura','Escursioni, campeggio e posti nuovi','uscite'],['Orientamento','Trova la strada senza navigatore','percorsi']);
+shelves[5][4].push(['Senza telefono','Passa ore e giornate senza telefono','giorni']);
+shelves[7][4].push(['Primo soccorso','Impara a intervenire in un’emergenza','tecniche']);
+// discipline che hanno cambiato nome: il vecchio resta valido nelle sfide create dal gruppo
+const nuoviNomi={relax:'Meditazione',artigianato:'Fai da te'},nomeAttuale=x=>nuoviNomi[String(x).trim().toLowerCase()]||x;
+shelves.forEach(s=>s[4].forEach(v=>v[0]=nomeAttuale(v[0])));
+// discipline tolte dal gioco: le vede solo chi ha già dei progressi. Non si cancellano, per non spostare gli identificativi
+const nascosteQ=new Set(Object.entries({1:['Scacchi','Logica'],3:['Cura personale','Emozioni','Valori e scopo'],4:['Città','Natura','Cultura'],
+ 6:['Amicizie','Comunità','Aiuto'],7:['Casa','Organizzazione'],8:['Programmazione','Ricerca','Carriera','Soldi']})
+ .flatMap(([c,nomi])=>nomi.map(n=>c+':'+shelves[c][4].findIndex(v=>v[0]===n))));
 const livelliSfide={
 0:{
 'Corsa':[['3 uscite da 20 minuti, alternando corsa e cammino','2 uscite tranquille + 1 uscita con 20 minuti di corsa continua','2 uscite tranquille + 1 uscita da 5 km senza fermarti','2 uscite tranquille + 1 uscita da 10 km','3 uscite tranquille + 1 uscita da 16 km'],
@@ -52,8 +62,8 @@ const livelliSfide={
 3:{
 'Cura personale':[['4 giorni di routine','5 giorni di routine','6 giorni di routine','7 giorni di routine','7 giorni di routine + 1 abitudine nuova'],
  [['Pelle','1 routine completa mattina e sera'],['Postura','3 pause per la postura'],['Alimentazione','3 giorni con frutta e verdura a ogni pasto']]],
-'Relax':[['4 giorni con 5 minuti di pausa','5 giorni con 10 minuti di pausa','6 giorni con 13 minuti di pausa','7 giorni con 15 minuti di pausa','7 giorni con 20 minuti di pausa'],
- [['Meditazione','1 meditazione senza guida'],['Respiro','2 esercizi di respirazione lenta'],['Pause attive','2 pause all’aperto']]],
+'Meditazione':[['4 giorni con 5 minuti di meditazione','5 giorni con 10 minuti di meditazione','6 giorni con 13 minuti di meditazione','7 giorni con 15 minuti di meditazione','7 giorni con 20 minuti di meditazione'],
+ [['Concentrazione','1 meditazione senza guida'],['Respiro','2 esercizi di respirazione lenta'],['Cammino','2 meditazioni camminando, all’aperto']]],
 'Diario':[['3 giorni con 3 righe','5 giorni con 5 righe','5 giorni con 10 righe','4 giorni con 15 minuti di scrittura','7 giorni di diario + 1 rilettura della settimana'],
  [['Gratitudine','3 cose per cui sei grato'],['Riflessione','1 decisione ripensata'],['Obiettivi','1 obiettivo diviso in passi']]],
 'Sonno':[['3 notti a letto entro l’orario scelto','4 notti da almeno 7 ore','5 notti da almeno 7 ore, senza schermi nell’ultima mezz’ora','6 notti da almeno 7 ore, con orari entro 1 ora','7 notti da almeno 7 ore, con orari entro 30 minuti'],
@@ -61,21 +71,29 @@ const livelliSfide={
 'Emozioni':[['3 giorni con un’emozione e la sua causa scritte','5 giorni con un’emozione e la sua causa scritte','5 giorni con un’emozione e la sua causa scritte + 1 reazione gestita in modo diverso','6 giorni con un’emozione e la sua causa scritte + 1 conversazione sincera su come stai','7 giorni con un’emozione e la sua causa scritte + 1 situazione difficile affrontata con calma'],
  [['Riconoscere','3 emozioni descritte con parole precise'],['Gestire','2 pause di respiro prima di rispondere'],['Esprimere','1 bisogno detto con chiarezza a qualcuno']]],
 'Valori e scopo':[['3 valori importanti per te, scritti e spiegati','3 valori importanti per te, riletti + 1 scelta coerente con un valore','60 minuti di riflessione scritta + 2 scelte coerenti con i tuoi valori','1 obiettivo di vita scritto + 3 scelte coerenti con i tuoi valori','1 progetto di lungo periodo avviato + 1 bilancio scritto del tuo ultimo anno'],
- [['Valori','1 abitudine confrontata con i tuoi valori'],['Direzione','1 passo verso un obiettivo lontano'],['Coraggio','1 cosa importante che rimandavi per paura']]]},
+ [['Valori','1 abitudine confrontata con i tuoi valori'],['Direzione','1 passo verso un obiettivo lontano'],['Coraggio','1 cosa importante che rimandavi per paura']]],
+'Doccia fredda':[['3 giorni con 15 secondi di acqua fredda a fine doccia','5 giorni con 30 secondi di acqua fredda a fine doccia','5 giorni con 60 secondi di acqua fredda a fine doccia','6 giorni con 90 secondi di acqua fredda a fine doccia','7 giorni con 120 secondi di acqua fredda a fine doccia'],
+ [['Mattina','2 docce fredde appena sveglio'],['Respiro','2 docce fredde con il respiro lento e regolare'],['Resistenza','1 doccia fredda con 30 secondi in più']]]},
 4:{
 'Città':[['1 via o piazza mai vista','60 minuti in un quartiere nuovo','2 zone nuove + 1 mappa disegnata','1 itinerario a tema di 2 ore','1 itinerario fatto provare a un amico'],
  [['Quartieri','1 abitante o negoziante con cui parlare'],['Storia','1 storia del luogo ricostruita'],['Cibo','1 specialità locale assaggiata']]],
 'Natura':[['60 minuti nel verde','120 minuti nel verde','150 minuti nel verde + 5 specie riconosciute','200 minuti nel verde + 1 sentiero nuovo','300 minuti nel verde + 1 uscita di mezza giornata'],
  [['Sentieri','1 percorso seguito con la mappa'],['Piante e animali','3 osservazioni annotate'],['Cielo','1 alba, tramonto o cielo stellato']]],
 'Cultura':[['1 visita o documentario','1 visita + 5 appunti','1 visita da 90 minuti, preparata prima','2 visite collegate tra loro','1 visita guidata da te per qualcuno'],
- [['Arte','1 opera descritta in 5 righe'],['Scienza','1 fenomeno spiegato con parole tue'],['Storia','1 linea del tempo del luogo']]]},
+ [['Arte','1 opera descritta in 5 righe'],['Scienza','1 fenomeno spiegato con parole tue'],['Storia','1 linea del tempo del luogo']]],
+'Avventura':[['2 uscite da 1 ora in posti nuovi','1 escursione da 8 km','1 escursione da 12 km con 400 metri di salita + 1 zaino preparato con acqua, mappa e strato caldo','1 escursione da 15 km con 700 metri di salita + 1 pasto preparato all’aperto','2 giorni di cammino + 1 notte fuori'],
+ [['Trekking','1 sentiero mai fatto prima'],['Campeggio','1 tenda, fornello o riparo montato e provato'],['Posti nuovi','1 posto mai visto raccontato al gruppo']]],
+'Orientamento':[['10 simboli di una mappa riconosciuti + 1 percorso di 30 minuti senza navigatore','2 percorsi nuovi senza navigatore','5 punti trovati con mappa e bussola','8 punti trovati con mappa e bussola + 1 strada alternativa preparata prima','10 punti trovati con mappa e bussola, entro un tempo scelto + 1 percorso creato per gli altri'],
+ [['Città','1 itinerario a piedi fatto a memoria'],['Natura','2 volte la tua posizione trovata senza GPS'],['Velocità','1 percorso ripetuto in meno tempo']]]},
 5:{
 'Social':[['3 giorni con 30 minuti in meno del solito','5 giorni con massimo 90 minuti','6 giorni con massimo 60 minuti','7 giorni con massimo 45 minuti','7 giorni con massimo 30 minuti'],
  [['Meno tempo','2 giorni con 10 minuti in meno del limite'],['Giorni liberi','1 giorno intero senza social'],['App tolte','1 app tolta dal telefono per la settimana']]],
 'Notifiche':[['5 app con le notifiche spente','3 giorni con notifiche solo 3 volte al giorno','5 giorni con notifiche solo 3 volte al giorno','7 giorni con notifiche solo 3 volte al giorno','7 giorni con notifiche solo 3 volte al giorno + 7 blocchi da 2 ore a telefono lontano'],
  [['Lavoro e studio','2 sessioni in modalità non disturbare'],['Sera','3 sere senza notifiche dopo cena'],['Fine settimana','1 giorno del weekend senza notifiche']]],
 'Abitudini':[['5 giorni segnando ogni volta che succede','3 giorni usando un’alternativa pronta','4 giorni senza','6 giorni senza','7 giorni senza'],
- [['Sostituire','2 alternative nuove provate'],['Ridurre','1 situazione a rischio evitata'],['Smettere','1 persona informata del tuo obiettivo']]]},
+ [['Sostituire','2 alternative nuove provate'],['Ridurre','1 situazione a rischio evitata'],['Smettere','1 persona informata del tuo obiettivo']]],
+'Senza telefono':[['2 giorni con 2 ore di fila senza telefono','4 giorni con 2 ore di fila senza telefono','5 giorni con 3 ore di fila senza telefono','4 giorni con 3 ore di fila senza telefono + 1 giorno intero senza telefono','5 giorni con 3 ore di fila senza telefono + 2 giorni interi senza telefono'],
+ [['Notte','3 notti con il telefono fuori dalla camera'],['Compagnia','2 pasti o uscite con il telefono spento'],['Mattina','3 mattine senza telefono per la prima ora']]]},
 6:{
 'Amicizie':[['1 ora con qualcuno, senza telefono','2 ore insieme, senza telefono + 1 messaggio a chi non senti da tempo','3 ore insieme, senza telefono + 1 attività proposta da te','4 ore insieme, senza telefono + 2 persone diverse','5 ore insieme, senza telefono + 1 incontro di gruppo organizzato da te'],
  [['Vecchi amici','1 persona ritrovata'],['Nuove conoscenze','1 persona conosciuta meglio'],['Famiglia','1 momento dedicato a un familiare']]],
@@ -89,17 +107,25 @@ const livelliSfide={
 'Casa':[['1 cassetto o mensola in ordine','1 stanza in ordine','1 stanza in ordine + 1 piccola riparazione','2 stanze in ordine + 5 cose inutili date via','1 miglioramento della casa portato a termine'],
  [['Ordine','1 posto fisso per le cose fuori posto'],['Riparazioni','1 oggetto rotto sistemato'],['Meno cose','5 oggetti venduti, donati o riciclati']]],
 'Organizzazione':[['3 giorni con 3 priorità scritte','5 giorni con 3 priorità scritte','1 settimana pianificata + 1 revisione la domenica','1 settimana pianificata + 7 giorni con 3 priorità scritte','1 settimana pianificata + 7 giorni con 3 priorità scritte + 1 obiettivo del mese'],
- [['Tempo','2 blocchi di tempo protetti'],['Scadenze','1 pratica o scadenza sistemata in anticipo'],['Obiettivi','1 passo avanti misurabile']]]},
+ [['Tempo','2 blocchi di tempo protetti'],['Scadenze','1 pratica o scadenza sistemata in anticipo'],['Obiettivi','1 passo avanti misurabile']]],
+'Primo soccorso':[['3 tecniche studiate e provate + 1 chiamata al 112 simulata con un amico, senza chiamare','10 minuti di massaggio cardiaco su un cuscino, a 100-120 compressioni al minuto + 1 posizione laterale di sicurezza provata','3 emergenze simulate con un amico + 1 cassetta di primo soccorso controllata','5 emergenze simulate con un amico + 3 defibrillatori della tua zona trovati','1 corso con istruttore o ripasso pratico completo + 1 lezione breve fatta a qualcuno'],
+ [['Rianimazione','5 minuti di massaggio cardiaco a ritmo'],['Ferite e traumi','2 fasciature o medicazioni provate'],['Prevenzione','2 rischi eliminati in casa, in auto o nello zaino']]]},
 8:{
 'Programmazione':[['90 minuti di programmazione + 1 esercizio finito','150 minuti di programmazione + 3 esercizi finiti','240 minuti di programmazione + 1 funzione che funziona','360 minuti di programmazione + 1 funzione con i test','480 minuti di programmazione + 1 versione usata da altri'],
  [['Siti','1 pagina migliorata'],['Giochi','1 meccanica di gioco provata'],['Automazioni','1 compito ripetitivo automatizzato']]],
-'Artigianato':[['60 minuti di lavoro + 1 tecnica imparata','120 minuti di lavoro + 1 oggetto semplice','180 minuti di lavoro + 1 oggetto utile','270 minuti di lavoro + 1 riparazione difficile','360 minuti di lavoro + 1 oggetto progettato da te'],
+'Fai da te':[['60 minuti di lavoro + 1 tecnica imparata','120 minuti di lavoro + 1 oggetto semplice','180 minuti di lavoro + 1 oggetto utile','270 minuti di lavoro + 1 riparazione difficile','360 minuti di lavoro + 1 oggetto progettato da te'],
  [['Legno','1 incastro o finitura'],['Tessuti','1 cucitura nuova'],['Elettronica','1 circuito funzionante']]],
 'Carriera':[['1 obiettivo di lavoro scritto + 1 passo concreto','2 passi concreti + 1 curriculum o profilo aggiornato','3 passi concreti + 1 conversazione con chi fa quel lavoro','180 minuti di formazione + 2 contatti o candidature','300 minuti di formazione + 1 risultato presentato a qualcuno'],
  [['Competenze','1 competenza nuova messa in pratica'],['Contatti','1 persona del settore conosciuta'],['Guida','1 decisione o attività di gruppo guidata da te']]],
 'Soldi':[['3 giorni con tutte le spese segnate','7 giorni con tutte le spese segnate + 1 spesa inutile tagliata','7 giorni con tutte le spese segnate + 1 bilancio del mese','7 giorni con tutte le spese segnate + 1 somma messa da parte + 1 confronto tra due offerte','7 giorni con tutte le spese segnate + 1 piano di risparmio a 12 mesi'],
  [['Risparmio','1 giorno senza spese non necessarie'],['Bilancio','1 categoria di spesa con un tetto rispettato'],['Educazione finanziaria','1 argomento sui soldi studiato da due fonti']]]}
 };
+// avvertenze mostrate sopra i livelli
+const avvertenzeQ={
+'Doccia fredda':'Se hai problemi di cuore o di pressione, o sei in gravidanza, chiedi prima al medico. Comincia con poca acqua fredda a fine doccia e fermati se ti senti male.',
+'Primo soccorso':'Le sfide servono ad allenarsi e non sostituiscono un corso con istruttore. In un’emergenza vera chiama il 112.',
+'Senza telefono':'Avvisa chi potrebbe cercarti e tieni il telefono raggiungibile per le emergenze.',
+'Avventura':'Controlla il meteo, di’ a qualcuno dove vai e scegli percorsi adatti a te.'};
 const ID_LIVELLI=RPG.ID_LIVELLI,livelliQ=new Map();
 const partiQ=testo=>testo.split(' + ').map(p=>{const [,n,t]=p.match(/^(\d+) (.+)$/);return {n:+n,t,u:t.match(/^[^\s,]+/)[0]}});
 for(const [c,discipline] of Object.entries(livelliSfide))for(const [label,[testi,rami]] of Object.entries(discipline)){

@@ -15,7 +15,7 @@ function makeCat(c){
  shelves.push([cleanQ(c.cat),symbols[c.pic],c.path,swatches[c.tint],[]])
 }
 function installJob(v){
- const c=matchCat(v.cat),a=shelves[c][4],label=cleanQ(v.branch);
+ const c=matchCat(v.cat),a=shelves[c][4],label=nomeAttuale(cleanQ(v.branch));
  let j=a.findIndex(row=>row[0].toLowerCase()===label.toLowerCase());
  if(j===-1){j=a.length;a.push([label])}
  catalogue.push({id:catalogue.length,c,j,name:cleanQ(v.title),unit:cleanQ(v.unit),qty:v.qty,d:v.diff,xp:v.xp,pen:v.pen,personal:v.personal,custom:v})
@@ -66,19 +66,19 @@ function menuQ(){
  one('#cmd0').onclick=()=>newJob();one('#cmd1').onclick=()=>newCat();one('#cmd2').onclick=importQ
 }
 function newCat(back){
- pageQ('Nuova categoria','<form id="categoryQ"><label>Nome<input name="cat" maxlength="30" placeholder="Es. Avventura" required></label><label>Icona</label>'+tilesQ()+'<label>Colore</label><div class="inkQ">'+swatches.map((x,i)=>'<button type="button" aria-label="'+['Azzurro','Verde','Corallo','Lilla','Oro','Turchese'][i]+'" aria-pressed="'+(!i)+'" style="--inkQ:'+x+'"></button>').join('')+'</div><label>Percorso a cui assegnare gli XP<select name="path">'+optsQ(paths.map(p=>p[0]))+'</select></label><p class="warnQ"></p><button class="key active full">Crea categoria</button><button type="button" class="textLink prevQ">‹ Indietro</button></form>');
+ pageQ('Nuova categoria','<form id="categoryQ"><label>Nome<input name="cat" maxlength="30" placeholder="Es. Serate di gioco" required></label><label>Icona</label>'+tilesQ()+'<label>Colore</label><div class="inkQ">'+swatches.map((x,i)=>'<button type="button" aria-label="'+['Azzurro','Verde','Corallo','Lilla','Oro','Turchese'][i]+'" aria-pressed="'+(!i)+'" style="--inkQ:'+x+'"></button>').join('')+'</div><label>Percorso a cui assegnare gli XP<select name="path">'+optsQ(paths.map(p=>p[0]))+'</select></label><p class="warnQ"></p><button class="key active full">Crea categoria</button><button type="button" class="textLink prevQ">‹ Indietro</button></form>');
  tileEvents();one('.prevQ').onclick=()=>back?newJob(back):menuQ();
  one('#categoryQ').onsubmit=e=>{
  e.preventDefault();const f=e.target.elements,c={cat:f.cat.value.trim(),pic:pressedQ('.icoQ'),tint:pressedQ('.inkQ'),path:+f.path.value};
- if(!checkV(c,true)||matchCat(c.cat)>=0){one('.warnQ').textContent='Inserisci un nome nuovo.';return}
+ if(!checkV(c,true)||matchCat(c.cat)>=0||ambiti.some(a=>a.nome.toLowerCase()===c.cat.toLowerCase())){one('.warnQ').textContent='Inserisci un nome nuovo.';return}
  vault.cats.push(c);makeCat(c);keepForge();const idx=shelves.length-1;
  if(back){newJob({...back,category:idx,branch:''});return}
  modal.close();pivot(idx);if(!savedQ)show('chest','Categoria creata','Disponibile solo in questa sessione.')
  }
 }
 function newJob(old={}){
- const cat=+(old.category??(shelf>=0?shelf:0));
- pageQ('Nuova sfida','<form id="createQ"><label>Categoria<select name="category">'+optsQ(shelves.map(s=>s[0]),cat)+'</select></label><button type="button" class="textLink" id="addCatQ">+ Crea una categoria</button>'+
+ const zone=ambitiQ(),cat=zone.indexOf(zone.find(z=>z.scaffali.includes(+(old.category??(shelf>=0?shelf:0)))));
+ pageQ('Nuova sfida','<form id="createQ"><label>Categoria<select name="category">'+optsQ(zone.map(z=>z.nome),cat)+'</select></label><button type="button" class="textLink" id="addCatQ">+ Crea una categoria</button>'+
  '<label>Disciplina<input name="branch" list="libQ" required maxlength="30" placeholder="Scegli o scrivi una disciplina"></label><datalist id="libQ"></datalist>'+
  '<label>Nome della sfida<input name="title" required maxlength="55" placeholder="Es. Un acquerello al giorno"></label><label>Descrizione e regole<textarea name="desc" required maxlength="400" placeholder="Cosa conta e come verificare il risultato?"></textarea></label>'+
  '<h3>Obiettivo settimanale</h3><div class="duoQ"><label>Quantità<input type="number" min="1" max="100000" required name="qty" value="1"></label><label>Unità<input list="unitsQ" name="unit" maxlength="20" required placeholder="Es. sessioni"></label></div><datalist id="unitsQ">'+['giorni','km','pagine','minuti','sessioni','ore','volte','metri','capitoli','partite'].map(u=>'<option>'+u+'</option>').join('')+'</datalist>'+
@@ -87,10 +87,14 @@ function newJob(old={}){
  '<label>Destinazione XP<select name="scope"><option value="0">Classifica e percorso</option><option value="1">Solo percorso personale</option></select></label><p class="fine" id="scopeQ"></p>'+
  '<label>Oggetto premio<select name="reward">'+optsQ(prizeList)+'</select></label><div id="badgeQ" hidden><label>Nome del trofeo<input maxlength="35" name="trophy" placeholder="Es. Pennello d’oro"></label>'+tilesQ(old.emblem||0)+'</div><div class="pair giftQ" id="giftPreview"></div><p class="warnQ"></p><button class="key active full">Rivedi e condividi ›</button></form>');
  const form=one('#createQ'),f=form.elements;
- for(const [k,v] of Object.entries(old))if(f.namedItem(k))f.namedItem(k).value=v;
- const values=()=>({...Object.fromEntries(new FormData(form)),emblem:pressedQ('.icoQ')});
- function branchList(){one('#libQ').innerHTML=shelves[+f.category.value][4].map(a=>'<option>'+a[0]+'</option>').join('')}
- branchList();if(!old.branch&&cat===shelf&&discipline>=0)f.branch.value=decodeQ(shelves[cat][4][discipline][0]);
+ for(const [k,v] of Object.entries(old))if(k!=='category'&&f.namedItem(k))f.namedItem(k).value=v;
+ // una disciplina già esistente tiene la sua categoria interna, una nuova va in quella principale dell'ambito
+ const values=()=>{
+  const d=Object.fromEntries(new FormData(form)),z=zone[+d.category],nome=cleanQ(nomeAttuale(d.branch)).toLowerCase();
+  return {...d,category:z.scaffali.find(c=>shelves[c][4].some(v=>v[0].toLowerCase()===nome))??z.nuove??z.scaffali[0],emblem:pressedQ('.icoQ')}
+ };
+ function branchList(){one('#libQ').innerHTML=disciplineQ(zone[+f.category.value].scaffali).map(a=>'<option>'+a.nome+'</option>').join('')}
+ branchList();if(!old.branch&&shelf>=0&&discipline>=0)f.branch.value=decodeQ(shelves[shelf][4][discipline][0]);
  f.category.onchange=()=>{f.branch.value='';branchList()};
  one('#addCatQ').onclick=()=>newCat(values());
  function scope(){
@@ -107,14 +111,14 @@ function newJob(old={}){
  tileEvents();one('.icoQ').addEventListener('click',gift);f.reward.onchange=gift;f.trophy.oninput=gift;gift();
  form.onsubmit=e=>{
  e.preventDefault();scope();const data=values(),s=shelves[+data.category];
- const v={cat:decodeQ(s[0]),pic:symbols.indexOf(s[1]),path:s[2],tint:Math.max(0,swatches.indexOf(s[3])),title:data.title.trim(),branch:data.branch.trim(),desc:data.desc.trim(),qty:+data.qty,unit:data.unit.trim(),day:data.day,diff:+data.diff,xp:+data.xp,pen:+data.pen,personal:data.scope==='1',reward:+data.reward,trophy:data.trophy.trim(),emblem:data.emblem};
+ const v={cat:decodeQ(s[0]),pic:Math.max(0,symbols.indexOf(s[1])),path:s[2],tint:Math.max(0,swatches.indexOf(s[3])),title:data.title.trim(),branch:data.branch.trim(),desc:data.desc.trim(),qty:+data.qty,unit:data.unit.trim(),day:data.day,diff:+data.diff,xp:+data.xp,pen:+data.pen,personal:data.scope==='1',reward:+data.reward,trophy:data.trophy.trim(),emblem:data.emblem};
  if(!checkV(v)){one('.warnQ').textContent='Controlla i campi e completa i dati mancanti.';return}
  reviewQ(v,()=>newJob(data))
  }
 }
 function decodeQ(x){const t=document.createElement('textarea');t.innerHTML=x;return t.value}
 function summaryQ(v){
- return '<div class="box summaryQ"><span class="fine">'+cleanQ(v.cat)+' · '+cleanQ(v.branch)+'</span><h3>'+cleanQ(v.title)+'</h3><p>'+cleanQ(v.desc)+'</p><b>'+v.qty+' '+cleanQ(v.unit)+' · Entro '+v.day.toLowerCase()+'</b><p>'+[...tiers,'Epica'][v.diff]+' · +'+v.xp+' / −'+v.pen+' XP</p><small>'+paths[v.path][0]+' · '+(v.personal?'Solo personali':'In classifica')+'</small><div class="pair giftQ">'+awardArt(v)+rewardName(v)+'</div></div>'
+ return '<div class="box summaryQ"><span class="fine">'+(matchCat(v.cat)<0?cleanQ(v.cat):ambitoDi(matchCat(v.cat)).nome)+' · '+cleanQ(v.branch)+'</span><h3>'+cleanQ(v.title)+'</h3><p>'+cleanQ(v.desc)+'</p><b>'+v.qty+' '+cleanQ(v.unit)+' · Entro '+v.day.toLowerCase()+'</b><p>'+[...tiers,'Epica'][v.diff]+' · +'+v.xp+' / −'+v.pen+' XP</p><small>'+paths[v.path][0]+' · '+(v.personal?'Solo personali':'In classifica')+'</small><div class="pair giftQ">'+awardArt(v)+rewardName(v)+'</div></div>'
 }
 function transferQ(v){
  return '<label>Codice per gli amici<textarea readonly id="shareQ">'+cleanQ('RPG1:'+JSON.stringify(v))+'</textarea></label><button class="key full" id="copyQ">Copia codice</button><p class="fine">Gli amici possono incollarlo in Sfide → + → Importa sfida. Ogni giocatore conferma sul suo dispositivo.</p>'

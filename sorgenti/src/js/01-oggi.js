@@ -72,7 +72,7 @@ const paths=[
  ['Corpo','boots',5,[['Corsa','boots','ch0'],['Forza','sword'],['Mobilità','shield']]],
  ['Esplorazione','map',11,[['Città','block'],['Natura','map'],['Nuovi luoghi','flag']]],
  ['Liberarsi dai vizi','gem',6,[['Senza sigarette','shield','cal0'],['Senza cannabis','gem','cal1'],['Tempo sullo schermo','moon']]],
- ['Benessere','bottle',null,[['Sonno','bed','cal2'],['Cura personale','bottle','skin'],['Relax','moon']]],
+ ['Benessere','bottle',null,[['Sonno','bed','cal2'],['Cura personale','bottle','skin'],['Meditazione','moon']]],
  ['Creatività','chest',null,[['Disegno','map'],['Scrittura','book'],['Musica','gem']]]
 ];
 const extra={},cs=all('[data-page="sfide"] article'),progress=[3.2,2],labels=['Corsa','Inglese'],fmt=i=>progress[i].toLocaleString('it-IT')+' / 5 '+(i?'giorni':'km');

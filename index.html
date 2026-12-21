@@ -1212,7 +1212,7 @@ const paths=[
  ['Corpo','boots',5,[['Corsa','boots','ch0'],['Forza','sword'],['Mobilità','shield']]],
  ['Esplorazione','map',11,[['Città','block'],['Natura','map'],['Nuovi luoghi','flag']]],
  ['Liberarsi dai vizi','gem',6,[['Senza sigarette','shield','cal0'],['Senza cannabis','gem','cal1'],['Tempo sullo schermo','moon']]],
- ['Benessere','bottle',null,[['Sonno','bed','cal2'],['Cura personale','bottle','skin'],['Relax','moon']]],
+ ['Benessere','bottle',null,[['Sonno','bed','cal2'],['Cura personale','bottle','skin'],['Meditazione','moon']]],
  ['Creatività','chest',null,[['Disegno','map'],['Scrittura','book'],['Musica','gem']]]
 ];
 const extra={},cs=all('[data-page="sfide"] article'),progress=[3.2,2],labels=['Corsa','Inglese'],fmt=i=>progress[i].toLocaleString('it-IT')+' / 5 '+(i?'giorni':'km');
@@ -1318,7 +1318,17 @@ shelves.forEach((s,c)=>s[4].forEach(([label,desc,unit,...goals],j)=>{
 shelves[1][4].push(['Scoperte','Informati su qualcosa di nuovo','temi'],['Comunicazione','Parla, spiega, argomenta','interventi']);
 shelves[3][4].push(['Emozioni','Riconosci e gestisci quello che provi','giorni'],['Valori e scopo','Chiarisci cosa conta per te e agisci di conseguenza','scelte']);
 shelves[8][4].push(['Carriera','Fai crescere il tuo lavoro','passi'],['Soldi','Tieni sotto controllo i tuoi soldi','giorni']);
-const nascosteQ=new Set(['1:1','1:4','8:2']); // Scacchi, Logica, Ricerca: restano solo a chi ha già dei progressi
+shelves[3][4].push(['Doccia fredda','Chiudi la doccia con l’acqua fredda','giorni']);
+shelves[4][4].push(['Avventura','Escursioni, campeggio e posti nuovi','uscite'],['Orientamento','Trova la strada senza navigatore','percorsi']);
+shelves[5][4].push(['Senza telefono','Passa ore e giornate senza telefono','giorni']);
+shelves[7][4].push(['Primo soccorso','Impara a intervenire in un’emergenza','tecniche']);
+// discipline che hanno cambiato nome: il vecchio resta valido nelle sfide create dal gruppo
+const nuoviNomi={relax:'Meditazione',artigianato:'Fai da te'},nomeAttuale=x=>nuoviNomi[String(x).trim().toLowerCase()]||x;
+shelves.forEach(s=>s[4].forEach(v=>v[0]=nomeAttuale(v[0])));
+// discipline tolte dal gioco: le vede solo chi ha già dei progressi. Non si cancellano, per non spostare gli identificativi
+const nascosteQ=new Set(Object.entries({1:['Scacchi','Logica'],3:['Cura personale','Emozioni','Valori e scopo'],4:['Città','Natura','Cultura'],
+ 6:['Amicizie','Comunità','Aiuto'],7:['Casa','Organizzazione'],8:['Programmazione','Ricerca','Carriera','Soldi']})
+ .flatMap(([c,nomi])=>nomi.map(n=>c+':'+shelves[c][4].findIndex(v=>v[0]===n))));
 const livelliSfide={
 0:{
 'Corsa':[['3 uscite da 20 minuti, alternando corsa e cammino','2 uscite tranquille + 1 uscita con 20 minuti di corsa continua','2 uscite tranquille + 1 uscita da 5 km senza fermarti','2 uscite tranquille + 1 uscita da 10 km','3 uscite tranquille + 1 uscita da 16 km'],
@@ -1364,8 +1374,8 @@ const livelliSfide={
 3:{
 'Cura personale':[['4 giorni di routine','5 giorni di routine','6 giorni di routine','7 giorni di routine','7 giorni di routine + 1 abitudine nuova'],
  [['Pelle','1 routine completa mattina e sera'],['Postura','3 pause per la postura'],['Alimentazione','3 giorni con frutta e verdura a ogni pasto']]],
-'Relax':[['4 giorni con 5 minuti di pausa','5 giorni con 10 minuti di pausa','6 giorni con 13 minuti di pausa','7 giorni con 15 minuti di pausa','7 giorni con 20 minuti di pausa'],
- [['Meditazione','1 meditazione senza guida'],['Respiro','2 esercizi di respirazione lenta'],['Pause attive','2 pause all’aperto']]],
+'Meditazione':[['4 giorni con 5 minuti di meditazione','5 giorni con 10 minuti di meditazione','6 giorni con 13 minuti di meditazione','7 giorni con 15 minuti di meditazione','7 giorni con 20 minuti di meditazione'],
+ [['Concentrazione','1 meditazione senza guida'],['Respiro','2 esercizi di respirazione lenta'],['Cammino','2 meditazioni camminando, all’aperto']]],
 'Diario':[['3 giorni con 3 righe','5 giorni con 5 righe','5 giorni con 10 righe','4 giorni con 15 minuti di scrittura','7 giorni di diario + 1 rilettura della settimana'],
  [['Gratitudine','3 cose per cui sei grato'],['Riflessione','1 decisione ripensata'],['Obiettivi','1 obiettivo diviso in passi']]],
 'Sonno':[['3 notti a letto entro l’orario scelto','4 notti da almeno 7 ore','5 notti da almeno 7 ore, senza schermi nell’ultima mezz’ora','6 notti da almeno 7 ore, con orari entro 1 ora','7 notti da almeno 7 ore, con orari entro 30 minuti'],
@@ -1373,21 +1383,29 @@ const livelliSfide={
 'Emozioni':[['3 giorni con un’emozione e la sua causa scritte','5 giorni con un’emozione e la sua causa scritte','5 giorni con un’emozione e la sua causa scritte + 1 reazione gestita in modo diverso','6 giorni con un’emozione e la sua causa scritte + 1 conversazione sincera su come stai','7 giorni con un’emozione e la sua causa scritte + 1 situazione difficile affrontata con calma'],
  [['Riconoscere','3 emozioni descritte con parole precise'],['Gestire','2 pause di respiro prima di rispondere'],['Esprimere','1 bisogno detto con chiarezza a qualcuno']]],
 'Valori e scopo':[['3 valori importanti per te, scritti e spiegati','3 valori importanti per te, riletti + 1 scelta coerente con un valore','60 minuti di riflessione scritta + 2 scelte coerenti con i tuoi valori','1 obiettivo di vita scritto + 3 scelte coerenti con i tuoi valori','1 progetto di lungo periodo avviato + 1 bilancio scritto del tuo ultimo anno'],
- [['Valori','1 abitudine confrontata con i tuoi valori'],['Direzione','1 passo verso un obiettivo lontano'],['Coraggio','1 cosa importante che rimandavi per paura']]]},
+ [['Valori','1 abitudine confrontata con i tuoi valori'],['Direzione','1 passo verso un obiettivo lontano'],['Coraggio','1 cosa importante che rimandavi per paura']]],
+'Doccia fredda':[['3 giorni con 15 secondi di acqua fredda a fine doccia','5 giorni con 30 secondi di acqua fredda a fine doccia','5 giorni con 60 secondi di acqua fredda a fine doccia','6 giorni con 90 secondi di acqua fredda a fine doccia','7 giorni con 120 secondi di acqua fredda a fine doccia'],
+ [['Mattina','2 docce fredde appena sveglio'],['Respiro','2 docce fredde con il respiro lento e regolare'],['Resistenza','1 doccia fredda con 30 secondi in più']]]},
 4:{
 'Città':[['1 via o piazza mai vista','60 minuti in un quartiere nuovo','2 zone nuove + 1 mappa disegnata','1 itinerario a tema di 2 ore','1 itinerario fatto provare a un amico'],
  [['Quartieri','1 abitante o negoziante con cui parlare'],['Storia','1 storia del luogo ricostruita'],['Cibo','1 specialità locale assaggiata']]],
 'Natura':[['60 minuti nel verde','120 minuti nel verde','150 minuti nel verde + 5 specie riconosciute','200 minuti nel verde + 1 sentiero nuovo','300 minuti nel verde + 1 uscita di mezza giornata'],
  [['Sentieri','1 percorso seguito con la mappa'],['Piante e animali','3 osservazioni annotate'],['Cielo','1 alba, tramonto o cielo stellato']]],
 'Cultura':[['1 visita o documentario','1 visita + 5 appunti','1 visita da 90 minuti, preparata prima','2 visite collegate tra loro','1 visita guidata da te per qualcuno'],
- [['Arte','1 opera descritta in 5 righe'],['Scienza','1 fenomeno spiegato con parole tue'],['Storia','1 linea del tempo del luogo']]]},
+ [['Arte','1 opera descritta in 5 righe'],['Scienza','1 fenomeno spiegato con parole tue'],['Storia','1 linea del tempo del luogo']]],
+'Avventura':[['2 uscite da 1 ora in posti nuovi','1 escursione da 8 km','1 escursione da 12 km con 400 metri di salita + 1 zaino preparato con acqua, mappa e strato caldo','1 escursione da 15 km con 700 metri di salita + 1 pasto preparato all’aperto','2 giorni di cammino + 1 notte fuori'],
+ [['Trekking','1 sentiero mai fatto prima'],['Campeggio','1 tenda, fornello o riparo montato e provato'],['Posti nuovi','1 posto mai visto raccontato al gruppo']]],
+'Orientamento':[['10 simboli di una mappa riconosciuti + 1 percorso di 30 minuti senza navigatore','2 percorsi nuovi senza navigatore','5 punti trovati con mappa e bussola','8 punti trovati con mappa e bussola + 1 strada alternativa preparata prima','10 punti trovati con mappa e bussola, entro un tempo scelto + 1 percorso creato per gli altri'],
+ [['Città','1 itinerario a piedi fatto a memoria'],['Natura','2 volte la tua posizione trovata senza GPS'],['Velocità','1 percorso ripetuto in meno tempo']]]},
 5:{
 'Social':[['3 giorni con 30 minuti in meno del solito','5 giorni con massimo 90 minuti','6 giorni con massimo 60 minuti','7 giorni con massimo 45 minuti','7 giorni con massimo 30 minuti'],
  [['Meno tempo','2 giorni con 10 minuti in meno del limite'],['Giorni liberi','1 giorno intero senza social'],['App tolte','1 app tolta dal telefono per la settimana']]],
 'Notifiche':[['5 app con le notifiche spente','3 giorni con notifiche solo 3 volte al giorno','5 giorni con notifiche solo 3 volte al giorno','7 giorni con notifiche solo 3 volte al giorno','7 giorni con notifiche solo 3 volte al giorno + 7 blocchi da 2 ore a telefono lontano'],
  [['Lavoro e studio','2 sessioni in modalità non disturbare'],['Sera','3 sere senza notifiche dopo cena'],['Fine settimana','1 giorno del weekend senza notifiche']]],
 'Abitudini':[['5 giorni segnando ogni volta che succede','3 giorni usando un’alternativa pronta','4 giorni senza','6 giorni senza','7 giorni senza'],
- [['Sostituire','2 alternative nuove provate'],['Ridurre','1 situazione a rischio evitata'],['Smettere','1 persona informata del tuo obiettivo']]]},
+ [['Sostituire','2 alternative nuove provate'],['Ridurre','1 situazione a rischio evitata'],['Smettere','1 persona informata del tuo obiettivo']]],
+'Senza telefono':[['2 giorni con 2 ore di fila senza telefono','4 giorni con 2 ore di fila senza telefono','5 giorni con 3 ore di fila senza telefono','4 giorni con 3 ore di fila senza telefono + 1 giorno intero senza telefono','5 giorni con 3 ore di fila senza telefono + 2 giorni interi senza telefono'],
+ [['Notte','3 notti con il telefono fuori dalla camera'],['Compagnia','2 pasti o uscite con il telefono spento'],['Mattina','3 mattine senza telefono per la prima ora']]]},
 6:{
 'Amicizie':[['1 ora con qualcuno, senza telefono','2 ore insieme, senza telefono + 1 messaggio a chi non senti da tempo','3 ore insieme, senza telefono + 1 attività proposta da te','4 ore insieme, senza telefono + 2 persone diverse','5 ore insieme, senza telefono + 1 incontro di gruppo organizzato da te'],
  [['Vecchi amici','1 persona ritrovata'],['Nuove conoscenze','1 persona conosciuta meglio'],['Famiglia','1 momento dedicato a un familiare']]],
@@ -1401,17 +1419,25 @@ const livelliSfide={
 'Casa':[['1 cassetto o mensola in ordine','1 stanza in ordine','1 stanza in ordine + 1 piccola riparazione','2 stanze in ordine + 5 cose inutili date via','1 miglioramento della casa portato a termine'],
  [['Ordine','1 posto fisso per le cose fuori posto'],['Riparazioni','1 oggetto rotto sistemato'],['Meno cose','5 oggetti venduti, donati o riciclati']]],
 'Organizzazione':[['3 giorni con 3 priorità scritte','5 giorni con 3 priorità scritte','1 settimana pianificata + 1 revisione la domenica','1 settimana pianificata + 7 giorni con 3 priorità scritte','1 settimana pianificata + 7 giorni con 3 priorità scritte + 1 obiettivo del mese'],
- [['Tempo','2 blocchi di tempo protetti'],['Scadenze','1 pratica o scadenza sistemata in anticipo'],['Obiettivi','1 passo avanti misurabile']]]},
+ [['Tempo','2 blocchi di tempo protetti'],['Scadenze','1 pratica o scadenza sistemata in anticipo'],['Obiettivi','1 passo avanti misurabile']]],
+'Primo soccorso':[['3 tecniche studiate e provate + 1 chiamata al 112 simulata con un amico, senza chiamare','10 minuti di massaggio cardiaco su un cuscino, a 100-120 compressioni al minuto + 1 posizione laterale di sicurezza provata','3 emergenze simulate con un amico + 1 cassetta di primo soccorso controllata','5 emergenze simulate con un amico + 3 defibrillatori della tua zona trovati','1 corso con istruttore o ripasso pratico completo + 1 lezione breve fatta a qualcuno'],
+ [['Rianimazione','5 minuti di massaggio cardiaco a ritmo'],['Ferite e traumi','2 fasciature o medicazioni provate'],['Prevenzione','2 rischi eliminati in casa, in auto o nello zaino']]]},
 8:{
 'Programmazione':[['90 minuti di programmazione + 1 esercizio finito','150 minuti di programmazione + 3 esercizi finiti','240 minuti di programmazione + 1 funzione che funziona','360 minuti di programmazione + 1 funzione con i test','480 minuti di programmazione + 1 versione usata da altri'],
  [['Siti','1 pagina migliorata'],['Giochi','1 meccanica di gioco provata'],['Automazioni','1 compito ripetitivo automatizzato']]],
-'Artigianato':[['60 minuti di lavoro + 1 tecnica imparata','120 minuti di lavoro + 1 oggetto semplice','180 minuti di lavoro + 1 oggetto utile','270 minuti di lavoro + 1 riparazione difficile','360 minuti di lavoro + 1 oggetto progettato da te'],
+'Fai da te':[['60 minuti di lavoro + 1 tecnica imparata','120 minuti di lavoro + 1 oggetto semplice','180 minuti di lavoro + 1 oggetto utile','270 minuti di lavoro + 1 riparazione difficile','360 minuti di lavoro + 1 oggetto progettato da te'],
  [['Legno','1 incastro o finitura'],['Tessuti','1 cucitura nuova'],['Elettronica','1 circuito funzionante']]],
 'Carriera':[['1 obiettivo di lavoro scritto + 1 passo concreto','2 passi concreti + 1 curriculum o profilo aggiornato','3 passi concreti + 1 conversazione con chi fa quel lavoro','180 minuti di formazione + 2 contatti o candidature','300 minuti di formazione + 1 risultato presentato a qualcuno'],
  [['Competenze','1 competenza nuova messa in pratica'],['Contatti','1 persona del settore conosciuta'],['Guida','1 decisione o attività di gruppo guidata da te']]],
 'Soldi':[['3 giorni con tutte le spese segnate','7 giorni con tutte le spese segnate + 1 spesa inutile tagliata','7 giorni con tutte le spese segnate + 1 bilancio del mese','7 giorni con tutte le spese segnate + 1 somma messa da parte + 1 confronto tra due offerte','7 giorni con tutte le spese segnate + 1 piano di risparmio a 12 mesi'],
  [['Risparmio','1 giorno senza spese non necessarie'],['Bilancio','1 categoria di spesa con un tetto rispettato'],['Educazione finanziaria','1 argomento sui soldi studiato da due fonti']]]}
 };
+// avvertenze mostrate sopra i livelli
+const avvertenzeQ={
+'Doccia fredda':'Se hai problemi di cuore o di pressione, o sei in gravidanza, chiedi prima al medico. Comincia con poca acqua fredda a fine doccia e fermati se ti senti male.',
+'Primo soccorso':'Le sfide servono ad allenarsi e non sostituiscono un corso con istruttore. In un’emergenza vera chiama il 112.',
+'Senza telefono':'Avvisa chi potrebbe cercarti e tieni il telefono raggiungibile per le emergenze.',
+'Avventura':'Controlla il meteo, di’ a qualcuno dove vai e scegli percorsi adatti a te.'};
 const ID_LIVELLI=RPG.ID_LIVELLI,livelliQ=new Map();
 const partiQ=testo=>testo.split(' + ').map(p=>{const [,n,t]=p.match(/^(\d+) (.+)$/);return {n:+n,t,u:t.match(/^[^\s,]+/)[0]}});
 for(const [c,discipline] of Object.entries(livelliSfide))for(const [label,[testi,rami]] of Object.entries(discipline)){
@@ -1422,6 +1448,20 @@ for(const [c,discipline] of Object.entries(livelliSfide))for(const [label,[testi
  }))
 }
 const ramiQ=(c,j)=>livelliSfide[c]?.[shelves[c][4][j]?.[0]]?.[1]||null;
+/* I quattro ambiti che si vedono nel gioco. Raccolgono le categorie interne (shelves), che restano com'erano
+   perché sfide, progressi e XP già salvati si riferiscono alla loro posizione.
+   nuove = categoria interna in cui finiscono le discipline create dal gruppo. Le categorie create dal gruppo restano ambiti a sé. */
+const ambiti=[
+ {nome:'Corpo',sotto:'Forza e resistenza',ico:'boots',colore:'#ffb25d',scaffali:[0]},
+ {nome:'Mente',sotto:'Conoscenza e creatività',ico:'book',colore:'#6acff6',scaffali:[1,2]},
+ {nome:'Spirito',sotto:'Disciplina e costanza',ico:'fire',colore:'#acb8ff',scaffali:[3,5,6]},
+ {nome:'Abilità',sotto:'Saper fare',ico:'map',colore:'#59dab7',scaffali:[7,8,4],nuove:4}
+];
+const missioniNascoste=new Set(['amici','presenza','progetto']); // non si scelgono più, ma restano a chi le ha già
+const ambitiQ=()=>[...ambiti,...shelves.slice(9).map((s,i)=>({nome:s[0],sotto:'',ico:s[1],colore:s[3],scaffali:[9+i]}))];
+const ambitoDi=c=>ambitiQ().find(a=>a.scaffali.includes(c));
+const partecipiA=c=>RPG.joined().some(x=>ambitoDi(c).scaffali.includes(x));
+const disciplineQ=scaffali=>scaffali.flatMap(c=>shelves[c][4].map((v,j)=>({c,j,nome:v[0]}))).filter(v=>!hiddenQ(v.c,v.j)||v.c===shelf&&v.j===discipline);
 let fixedQ=false,enrolled=[0,1],recordsQ={},settled=false,tabQ=0,shelf=-1,discipline=-1,grade=-1,term='',weekQ=RPG.weekKey(RPG.today()),lastWeek=null;
 const ledger='realLife.challenges.2026-12-21';
 function saveQ(){
@@ -1477,12 +1517,12 @@ const subject=q=>shelves[q.c][4][q.j][0];
 const other=q=>enrolled.find(id=>Q(id).c===q.c&&Q(id).j===q.j);
 // una sfida si vede nel catalogo se il suo livello è aperto; le vecchie solo se già in corso, quelle create dal gruppo sempre
 const openQ=q=>q.liv===undefined?!!q.custom||enrolled.includes(q.id):[RPG.skillOpen(q.c,q.j)[q.liv]].flat()[q.r];
-const hiddenQ=(c,j)=>nascosteQ.has(c+':'+j)&&!(RPG.state.completate[c+':'+j]||[]).length&&!catalogue.some(q=>q.c===c&&q.j===j&&openQ(q));
+const hiddenQ=(c,j)=>nascosteQ.has(c+':'+j)&&!(RPG.state.completate[c+':'+j]||[]).length&&!enrolled.some(id=>Q(id).c===c&&Q(id).j===j)&&!catalogue.some(q=>q.c===c&&q.j===j&&openQ(q));
 function eligibility(q,prova=false){
  if(enrolled.includes(q.id))return 'Iscrizione attiva';
  if(settled)return 'Settimana chiusa';
  if(q.liv>0&&!prova&&!openQ(q))return 'Livello ancora chiuso.';
- if(!RPG.joined().includes(q.c))return 'Per iscriverti partecipa a '+shelves[q.c][0]+': scegli una sua missione quotidiana.';
+ if(!partecipiA(q.c))return 'Per iscriverti partecipa a '+ambitoDi(q.c).nome+': scegli una sua missione quotidiana.';
  if(other(q)!==undefined)return 'Hai già scelto una sfida di '+subject(q).toLowerCase()+'.';
  if(!q.personal&&enrolled.filter(id=>!Q(id).personal).length>=REGOLE.maxSfide)return 'Hai già '+REGOLE.maxSfide+' sfide questa settimana: è il massimo.';
  return ''
@@ -1499,20 +1539,19 @@ function budget(){
 }
 function picker(){
  const wrap=one('#picker');
- const search=term.trim().toLowerCase();
- const found=allQ().filter(q=>openQ(q)&&(shelf<0||q.c===shelf)&&(discipline<0||q.j===discipline)&&(grade<0||grade===gradeQ(q))&&[subject(q),shelves[q.c][0],q.name].join(' ').toLowerCase().includes(search));
+ const search=term.trim().toLowerCase(),zona=shelf>=0?ambitoDi(shelf):null;
+ const found=allQ().filter(q=>openQ(q)&&!hiddenQ(q.c,q.j)&&(shelf<0||(discipline<0?zona.scaffali.includes(q.c):q.c===shelf&&q.j===discipline))&&(grade<0||grade===gradeQ(q))&&[subject(q),ambitoDi(q.c).nome,shelves[q.c][0],q.name].join(' ').toLowerCase().includes(search));
  if(shelf<0&&!search&&grade<0){
- wrap.innerHTML='<div class="rackQ">'+shelves.map(([title,n,p,color,activities],i)=>'<button class="box topic" data-topic="'+i+'" style="--tint:'+color+'">'+icon(n,32)+'<span><strong>'+title+'</strong>'+(RPG.joined().includes(i)?'<em class="ramoTag">Partecipi</em>':'')+'<small>'+(vis=>vis.length?vis.slice(0,3).map(v=>v[0]).join(' · ')+(vis.length>3?'…':''):'Aggiungi la prima sfida')(activities.filter((v,j)=>!hiddenQ(i,j)))+'</small></span><i>›</i></button>').join('')+'</div>';
+ wrap.innerHTML='<div class="rackQ">'+ambitiQ().map(({nome,sotto,ico,colore,scaffali})=>{const vis=disciplineQ(scaffali);return '<button class="box topic" data-topic="'+scaffali[0]+'" style="--tint:'+colore+'">'+icon(ico,32)+'<span><strong>'+nome+'</strong>'+(sotto?'<em class="ramoTag">'+sotto+'</em>':'')+(partecipiA(scaffali[0])?'<em class="ramoTag">Partecipi</em>':'')+'<small>'+(vis.length?vis.slice(0,4).map(v=>v.nome).join(' · ')+(vis.length>4?'…':''):'Aggiungi la prima sfida')+'</small></span><i>›</i></button>'}).join('')+'</div>';
  all('[data-topic]').forEach(b=>b.onclick=()=>{shelf=+b.dataset.topic;discipline=-1;picker();scrollTo(0,0)});return
  }
  let head='<button id="allQ" class="back">‹ Tutte le categorie</button>';
  if(shelf>=0){
- const s=shelves[shelf];
- head+='<h2>'+icon(s[1])+s[0]+'</h2><div class="chipsQ">'+[['Tutte',-1],...s[4].map((v,j)=>[v[0],j]).filter(([,j])=>!hiddenQ(shelf,j)||j===discipline)].map(([x,j])=>'<button data-j="'+j+'" aria-pressed="'+(discipline===j)+'">'+x+'</button>').join('')+'</div>'
+ head+='<h2>'+icon(zona.ico)+zona.nome+'</h2><div class="chipsQ"><button data-j="-1" aria-pressed="'+(discipline<0)+'">Tutte</button>'+disciplineQ(zona.scaffali).map(v=>'<button data-c="'+v.c+'" data-j="'+v.j+'" aria-pressed="'+(shelf===v.c&&discipline===v.j)+'">'+v.nome+'</button>').join('')+'</div>'
  }
  wrap.innerHTML=head+'<div class="fine">'+found.length+(found.length===1?' sfida':' sfide')+'</div>'+found.map(q=>cardQ(q,false)).join('')+(!found.length?'<p class="fine note">Usa + Crea per aggiungere una sfida o cambia i filtri.</p>':'');
  one('#allQ').onclick=()=>{shelf=discipline=grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;picker()};
- all('.chipsQ button').forEach(b=>b.onclick=()=>{discipline=+b.dataset.j;picker()});
+ all('.chipsQ button').forEach(b=>b.onclick=()=>{discipline=+b.dataset.j;if(b.dataset.c)shelf=+b.dataset.c;picker()});
  wireQ(wrap);
  if(shelf>=0){one('#picker .fine').insertAdjacentHTML('beforebegin',(discipline>=0?skillHTML(shelf,discipline):'')+joinBoxHTML(shelf));wireJoin();wireTest()}
  if(shelf>=0)one('#picker h2').insertAdjacentHTML('afterend','<a class="textLink" href="#percorsi/'+regions().findIndex(g=>g.c===shelf)+(discipline<0?'':'/'+discipline)+'">Albero abilità ›</a>')
@@ -1521,7 +1560,7 @@ const gradeQ=q=>q.liv??[0,1,3,4][q.d]; // le sfide create dal gruppo hanno quatt
 function goalQ(q){return q.parti||q.id<2?q.name:q.name+' · '+q.qty+' '+(q.qty===1?'giorno':q.unit)}
 function cardQ(q,mine){
  let id=q.id,active=enrolled.includes(id),s=shelves[q.c],price=priceQ(q);
- return '<article class="box entryQ" style="--fill:'+s[3]+'"><div class="row"><b class="pair">'+icon(s[1],23)+subject(q)+'</b><span class="xp">+'+price+' XP</span></div>'+(q.ramoNome?'<small class="ramoTag">Ramo '+q.ramoNome+'</small>':'')+'<h3>'+goalQ(q)+'</h3>'+(q.custom?customInfo(q):'')+'<div class="row"><small>'+s[0]+' · '+typeQ(q)+'</small><small class="red">'+(active&&RPG.isTest(q.c,q.j,id)?'Prova d’ingresso · nessuna penalità':'Se fallisci −'+penQ(q)+' XP')+'</small></div>'+(mine&&q.parti?'<ul class="partiQ">'+q.parti.map((p,i)=>{const v=partQ(id)[i];return '<li'+(v>=p.n?' class="xp-ok"':'')+'><span>'+p.t+'</span><b>'+v+' / '+p.n+'</b></li>'}).join('')+'</ul>':'')+(mine?'<div class="track" style="--v:'+(valueQ(id)/q.qty*100)+'%"></div><div class="row"><small>'+formatQ(id)+'</small><small>'+(doneQ(id)?'Completata':settled?'Mancata':'In corso')+'</small></div>':'')+'<button class="key full" data-q="'+id+'">'+(mine?(settled?'Risultato':doneQ(id)?'Completata · Modifica':'Aggiorna progressi'):active?'Nelle mie sfide ›':'Dettagli e iscrizione ›')+'</button>'+ (mine&&!fixedQ&&!settled&&!doneQ(id)?'<button class="textLink dropQ" data-drop="'+id+'">Sostituisci</button>':'')+'</article>'
+ return '<article class="box entryQ" style="--fill:'+s[3]+'"><div class="row"><b class="pair">'+icon(s[1],23)+subject(q)+'</b><span class="xp">+'+price+' XP</span></div>'+(q.ramoNome?'<small class="ramoTag">Ramo '+q.ramoNome+'</small>':'')+'<h3>'+goalQ(q)+'</h3>'+(q.custom?customInfo(q):'')+'<div class="row"><small>'+ambitoDi(q.c).nome+' · '+typeQ(q)+'</small><small class="red">'+(active&&RPG.isTest(q.c,q.j,id)?'Prova d’ingresso · nessuna penalità':'Se fallisci −'+penQ(q)+' XP')+'</small></div>'+(mine&&q.parti?'<ul class="partiQ">'+q.parti.map((p,i)=>{const v=partQ(id)[i];return '<li'+(v>=p.n?' class="xp-ok"':'')+'><span>'+p.t+'</span><b>'+v+' / '+p.n+'</b></li>'}).join('')+'</ul>':'')+(mine?'<div class="track" style="--v:'+(valueQ(id)/q.qty*100)+'%"></div><div class="row"><small>'+formatQ(id)+'</small><small>'+(doneQ(id)?'Completata':settled?'Mancata':'In corso')+'</small></div>':'')+'<button class="key full" data-q="'+id+'">'+(mine?(settled?'Risultato':doneQ(id)?'Completata · Modifica':'Aggiorna progressi'):active?'Nelle mie sfide ›':'Dettagli e iscrizione ›')+'</button>'+ (mine&&!fixedQ&&!settled&&!doneQ(id)?'<button class="textLink dropQ" data-drop="'+id+'">Sostituisci</button>':'')+'</article>'
 }
 function wireQ(box){
  box.querySelectorAll('[data-q]').forEach(btn=>{const q=Q(+btn.dataset.q);btn.insertAdjacentHTML('afterend','<a class="textLink" href="#percorsi/'+regions().findIndex(g=>g.c===q.c)+'/'+q.j+'">Vedi traguardi ›</a>')});box.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>reviewQ(Q(+b.dataset.share).custom));
@@ -1529,7 +1568,7 @@ function wireQ(box){
  const id=+b.dataset.q,q=Q(id),s=shelves[q.c];
  if(enrolled.includes(id)){if(tabQ===0){choose(1);focusQ(id)}else updateQ(q);return}
  const issue=eligibility(q);
- show(s[1],subject(q)+' · '+typeQ(q),goalQ(q)+'. Entro '+(q.custom?.day||'domenica')+'. Premio +'+priceQ(q)+' XP, penalità −'+penQ(q)+' XP. Percorso '+paths[s[2]][0]+'. '+issue,issue?(RPG.joined().includes(q.c)?[['Gestisci le mie sfide',()=>choose(1)]]:[['Partecipa a '+s[0],()=>{shelf=q.c;discipline=-1;grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;choose(0);one('.joinQ')?.scrollIntoView({block:'center'})}]]):[['Partecipa · +'+priceQ(q)+' XP',()=>{enrolled.push(id);saveQ();choose(1);focusQ(id)}]]);
+ show(s[1],subject(q)+' · '+typeQ(q),goalQ(q)+'. Entro '+(q.custom?.day||'domenica')+'. Premio +'+priceQ(q)+' XP, penalità −'+penQ(q)+' XP. Ambito '+ambitoDi(q.c).nome+'. '+issue,issue?(partecipiA(q.c)?[['Gestisci le mie sfide',()=>choose(1)]]:[['Partecipa a '+ambitoDi(q.c).nome,()=>{shelf=q.c;discipline=-1;grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;choose(0);one('.joinQ')?.scrollIntoView({block:'center'})}]]):[['Partecipa · +'+priceQ(q)+' XP',()=>{enrolled.push(id);saveQ();choose(1);focusQ(id)}]]);
  const late=issue?'':lateQ(q);if(late)one('dialog p').insertAdjacentHTML('afterend','<p class="warnQ" role="alert">'+late+'</p>')
  })
 }
@@ -1603,20 +1642,20 @@ const mapKey='realLife.progression.1',baseOrder=[1,0,4,5,3,2],points=[15,30,60,1
 let memory={},reliable=true;
 try{memory=JSON.parse(localStorage.getItem(mapKey))||{}}catch{reliable=false}
 // Quando una categoria riceve discipline nuove, quelle create dal gruppo cambiano posizione: qui si spostano con i loro progressi
-const aggiunteCatalogo=[[2,1,['Scoperte','Comunicazione']],[3,3,['Emozioni','Valori e scopo']],[3,8,['Carriera','Soldi']]];
-if(RPG.state.catalogo!==3){
+const aggiunteCatalogo=[[2,1,2],[3,3,2],[3,8,2],[4,3,1],[4,4,2],[4,5,1],[4,7,1]]; // [versione, categoria, quante discipline aggiunte in fondo]
+if(RPG.state.catalogo!==4){
  let create=[];try{create=JSON.parse(localStorage.getItem('realLife.forge.1'))?.jobs||[]}catch{}
- const da=RPG.state.catalogo||1,sposta={};
- for(const [versione,c,nuove] of aggiunteCatalogo){
-  if(versione<=da)continue;
-  const basso=v=>String(v).trim().toLowerCase(),serie=shelves[c][4].map(v=>basso(v[0])),inizio=serie.length-nuove.length,prima=serie.slice(0,inizio),dopo=[...serie];
+ const da=RPG.state.catalogo||1,sposta={},basso=v=>nomeAttuale(v).trim().toLowerCase();
+ for(const c of new Set(aggiunteCatalogo.map(v=>v[1]))){
+  const nuove=aggiunteCatalogo.reduce((n,[versione,k,quante])=>n+(k===c&&versione>da?quante:0),0);if(!nuove)continue;
+  const dopo=shelves[c][4].map(v=>basso(v[0])),inizio=dopo.length-nuove,prima=dopo.slice(0,inizio);
   const nomi=[basso(shelves[c][0]),...(c===8?['progetti']:[])];
   for(const v of create)if(nomi.includes(basso(v.cat)))for(const a of [prima,dopo])if(!a.includes(basso(v.branch)))a.push(basso(v.branch));
-  sposta[c]=j=>j<inizio?j:prima[j]?dopo.indexOf(prima[j]):j+nuove.length
+  sposta[c]=j=>j<inizio?j:prima[j]?dopo.indexOf(prima[j]):j+nuove
  }
  const slitta=(o,segno)=>Object.fromEntries(Object.entries(o||{}).map(([k,v])=>{const [c,j]=k.split(segno);return [sposta[c]&&/^\d+$/.test(j)?c+segno+sposta[c](+j):k,v]}));
  memory=slitta(memory,'_');RPG.state.completate=slitta(RPG.state.completate,':');if(RPG.state.prove)RPG.state.prove=slitta(RPG.state.prove,':');
- RPG.state.nuoviRami=[];RPG.state.catalogo=3;RPG.save();if(Object.keys(memory).length)saveMap()
+ RPG.state.nuoviRami=[];RPG.state.catalogo=4;RPG.save();if(Object.keys(memory).length)saveMap()
 }
 function saveMap(){try{localStorage.setItem(mapKey,JSON.stringify(memory))}catch{reliable=false}}
 const clock=['minuti',[30,120,300,600]],dayScale=['giorni',[3,7,14,30]];
@@ -1631,11 +1670,11 @@ const actions=[
  ['disegna una mappa del tuo percorso','prova una tecnica che conosci e descrivila','studia una via e disegnane le prese','pianifica un itinerario panoramico','fotografa tre dettagli lungo un percorso','inventa un esercizio da fare in squadra','disegna la sequenza della tua routine','crea una sequenza di otto passi','spiega una regola dello sport che pratichi'],
  ['scrivi un breve riassunto','analizza una posizione','registra un breve dialogo','crea una scheda con cinque domande','inventa un enigma con soluzione','spiega in cinque righe una cosa che non sapevi','registra un intervento di due minuti'],
  ['dipingi un paesaggio usando solo tre colori','scrivi una storia di cento parole','disegna un oggetto senza staccare la matita','componi una melodia di quattro battute','realizza un trittico fotografico'],
- ['prepara una routine essenziale con ciò che hai già','crea una breve playlist rilassante','scrivi una lettera al tuo io futuro','progetta una serata senza schermi','scrivi quale emozione hai provato oggi e perché','racconta in cinque righe una scelta che rifaresti'],
- ['disegna la mappa di un quartiere','annota tre specie che hai osservato','racconta la storia di un luogo in cinque righe'],
- ['dedica una pausa a un’attività offline','crea un profilo di notifiche essenziali','scrivi tre alternative a un’abitudine che vuoi cambiare'],
+ ['prepara una routine essenziale con ciò che hai già','crea una breve playlist rilassante','scrivi una lettera al tuo io futuro','progetta una serata senza schermi','scrivi quale emozione hai provato oggi e perché','racconta in cinque righe una scelta che rifaresti','annota come ti senti prima e dopo una doccia fredda'],
+ ['disegna la mappa di un quartiere','annota tre specie che hai osservato','racconta la storia di un luogo in cinque righe','prepara la lista di uno zaino per una giornata fuori','disegna a memoria la mappa della tua zona'],
+ ['dedica una pausa a un’attività offline','crea un profilo di notifiche essenziali','scrivi tre alternative a un’abitudine che vuoi cambiare','scegli tre cose da fare nelle ore senza telefono'],
  ['prepara una domanda per conoscere meglio un amico','proponi un’iniziativa per il quartiere','offri aiuto in un compito scelto insieme'],
- ['prepara una ricetta con ingredienti già disponibili','dai una seconda vita a un oggetto','pianifica tre priorità per la prossima settimana'],
+ ['prepara una ricetta con ingredienti già disponibili','dai una seconda vita a un oggetto','pianifica tre priorità per la prossima settimana','spiega in cinque passi una manovra di primo soccorso'],
  ['crea una piccola funzione e provane due casi','realizza un prototipo con materiale di recupero','confronta due fonti sulla stessa domanda','descrivi in cinque righe il lavoro che vorresti fare','elenca tre spese che potresti ridurre']
 ];
 function regions(){
@@ -1667,7 +1706,7 @@ function automatic(r){
 function totalR(r){return Math.round((info(r).extra+automatic(r))*100)/100}
 const nf=x=>x.toLocaleString('it-IT',{maximumFractionDigits:2});
 function amountR(r,x){
- const singles={libri:'libro',lingue:'lingua',giorni:'giorno',partite:'partita',sessioni:'sessione',minuti:'minuto',temi:'tema',interventi:'intervento',scelte:'scelta',passi:'passo'};
+ const singles={libri:'libro',lingue:'lingua',giorni:'giorno',partite:'partita',sessioni:'sessione',minuti:'minuto',temi:'tema',interventi:'intervento',scelte:'scelta',passi:'passo',uscite:'uscita',percorsi:'percorso',tecniche:'tecnica'};
  return nf(x)+' '+(x===1&&Object.hasOwn(singles,r.unit)?singles[r.unit]:r.unit)
 }
 function prizeR(r,i){return r.recipe?.[2]?.[i]||r.label+' · '+metals[i]}
@@ -1732,18 +1771,20 @@ function road(r){
  return '<div class="stepR '+(won?'wonR':open?'nextR':'laterR')+'"><i>'+icon(won?'cup':open?'flag':'lock',24)+'</i><div class="box"><div class="row"><small>'+['I','II','III','IV'][i]+' · '+metals[i]+'</small><b class="xp">+'+points[i]+' XP</b></div><h3>'+amountR(r,threshold)+'</h3><small>'+(won?'Trofeo · '+prizeR(r,i):open?'Mancano '+amountR(r,Math.round((threshold-now)*100)/100):'Richiede '+amountR(r,r.goals[i-1]))+'</small>'+(won?'<button class="key full revealR" data-step="'+i+'">'+icon('chest',22)+['Svela la sfida','Sfida in corso','Sfida completata'][v.quests[i]]+' ›</button>':'<div class="pair sealed">'+icon('lock',16)+'Sfida segreta</div>')+'</div></div>'
  }).join('')+'</div>'
 }
+// rami da mostrare in un ambito: quelli nascosti e i vecchi rami senza calendario solo se hanno già dei progressi
+function ramiVisti(gs,scaffali){return scaffali.flatMap(c=>gs.find(g=>g.c===c).branches).filter(z=>info(z).n||totalR(z)||(z.legacy?z.cal:!hiddenQ(z.c,z.j)))}
 function mapView(a,b){
  RPG.categories(totalsR()).forEach((x,i)=>paths[i][2]=x.livello); // livelli veri, non quelli della partita dimostrativa
  const t=one('#tree'),gs=regions(),g=gs[a],r=g?.branches[b];
  if(!g){
  const list=recentR();
  t.innerHTML='<div class="row"><h2>'+icon('map')+'Percorsi</h2><a class="textLink routeQ" href="#sfide/segrete">'+icon('chest',22)+'Segrete ›</a></div><div class="box introR"><div class="row"><b class="pair">'+icon('cup')+list.length+' trofei</b><span class="xp">+'+totalsR().reduce((a,b)=>a+b,0)+' XP</span></div><p class="fine">Ogni scalino rivela una sfida segreta. Gli XP vanno al percorso, senza cambiare la classifica.'+(reliable?'':' Salvataggio locale non disponibile.')+'</p></div>'+
- gs.map(({sh,a,branches})=>'<a class="box path" href="#percorsi/'+a+'"><i class="medal">'+icon(sh[1],33)+'</i><span><strong>'+sh[0]+'</strong><small>'+branches.length+' rami · '+branches.reduce((t,r)=>t+info(r).n,0)+' / '+branches.length*4+' traguardi</small></span><b class="xp">'+(a<6?level(paths[a]):'')+'</b></a>').join('');return
+ ambitiQ().map(({nome,sotto,ico,scaffali})=>{const rami=ramiVisti(gs,scaffali);return '<a class="box path" href="#percorsi/'+gs.findIndex(g=>g.c===scaffali[0])+'"><i class="medal">'+icon(ico,33)+'</i><span><strong>'+nome+'</strong><small>'+(sotto?sotto+' · ':'')+rami.length+(rami.length===1?' ramo':' rami')+' · '+rami.reduce((t,r)=>t+info(r).n,0)+' / '+rami.length*4+' traguardi</small></span></a>'}).join('');return
  }
- const [name,n,path]=g.sh;
+ const zona=ambitoDi(g.c),name=zona.nome;
  if(!r){
- t.innerHTML='<a class="back" href="#percorsi">‹ Tutti i percorsi</a><div class="box root topR">'+icon(n,34)+'<span><strong>'+name+'</strong><small>'+(a<6?level(paths[a]):'XP · '+paths[path][0])+'</small></span></div>'+
- '<div class="grove">'+g.branches.filter(z=>z.legacy||!hiddenQ(z.c,z.j)||info(z).n||totalR(z)).map(z=>'<a class="box sprout" href="#percorsi/'+a+'/'+z.j+'">'+icon(z.ico,28)+'<strong>'+z.label+'</strong><div class="ticks">'+z.goals.map((x,i)=>'<i class="'+(i<info(z).n?'found':'')+'"></i>').join('')+'</div><small>'+(info(z).n===4?'Completato':nf(totalR(z))+' / '+amountR(z,z.goals[info(z).n]))+'</small>'+(z.legacy||!ramiQ(g.c,z.j)?'':'<em class="ramoTag">'+REGOLE.livelliSfida[levelQ(g.c,z.j)].nome+'</em>')+'</a>').join('')+'</div><a class="key full" href="#sfide/ramo/'+g.c+'">Sfide · '+name+' ›</a>';return
+ t.innerHTML='<a class="back" href="#percorsi">‹ Tutti i percorsi</a><div class="box root topR">'+icon(zona.ico,34)+'<span><strong>'+name+'</strong><small>'+(zona.sotto||'XP · '+paths[g.sh[2]][0])+'</small></span></div>'+
+ '<div class="grove">'+ramiVisti(gs,zona.scaffali).map(z=>'<a class="box sprout" href="#percorsi/'+z.a+'/'+z.j+'">'+icon(z.ico,28)+'<strong>'+z.label+'</strong><div class="ticks">'+z.goals.map((x,i)=>'<i class="'+(i<info(z).n?'found':'')+'"></i>').join('')+'</div><small>'+(info(z).n===4?'Completato':nf(totalR(z))+' / '+amountR(z,z.goals[info(z).n]))+'</small>'+(z.legacy||!ramiQ(z.c,z.j)?'':'<em class="ramoTag">'+REGOLE.livelliSfida[levelQ(z.c,z.j)].nome+'</em>')+'</a>').join('')+'</div><a class="key full" href="#sfide/ramo/'+g.c+'">Sfide · '+name+' ›</a>';return
  }
  const key=r.key,id=r.cal||'';
  t.innerHTML='<a class="back" href="#percorsi/'+a+'">‹ '+name+'</a>'+road(r);
@@ -1835,7 +1876,7 @@ function makeCat(c){
  shelves.push([cleanQ(c.cat),symbols[c.pic],c.path,swatches[c.tint],[]])
 }
 function installJob(v){
- const c=matchCat(v.cat),a=shelves[c][4],label=cleanQ(v.branch);
+ const c=matchCat(v.cat),a=shelves[c][4],label=nomeAttuale(cleanQ(v.branch));
  let j=a.findIndex(row=>row[0].toLowerCase()===label.toLowerCase());
  if(j===-1){j=a.length;a.push([label])}
  catalogue.push({id:catalogue.length,c,j,name:cleanQ(v.title),unit:cleanQ(v.unit),qty:v.qty,d:v.diff,xp:v.xp,pen:v.pen,personal:v.personal,custom:v})
@@ -1886,19 +1927,19 @@ function menuQ(){
  one('#cmd0').onclick=()=>newJob();one('#cmd1').onclick=()=>newCat();one('#cmd2').onclick=importQ
 }
 function newCat(back){
- pageQ('Nuova categoria','<form id="categoryQ"><label>Nome<input name="cat" maxlength="30" placeholder="Es. Avventura" required></label><label>Icona</label>'+tilesQ()+'<label>Colore</label><div class="inkQ">'+swatches.map((x,i)=>'<button type="button" aria-label="'+['Azzurro','Verde','Corallo','Lilla','Oro','Turchese'][i]+'" aria-pressed="'+(!i)+'" style="--inkQ:'+x+'"></button>').join('')+'</div><label>Percorso a cui assegnare gli XP<select name="path">'+optsQ(paths.map(p=>p[0]))+'</select></label><p class="warnQ"></p><button class="key active full">Crea categoria</button><button type="button" class="textLink prevQ">‹ Indietro</button></form>');
+ pageQ('Nuova categoria','<form id="categoryQ"><label>Nome<input name="cat" maxlength="30" placeholder="Es. Serate di gioco" required></label><label>Icona</label>'+tilesQ()+'<label>Colore</label><div class="inkQ">'+swatches.map((x,i)=>'<button type="button" aria-label="'+['Azzurro','Verde','Corallo','Lilla','Oro','Turchese'][i]+'" aria-pressed="'+(!i)+'" style="--inkQ:'+x+'"></button>').join('')+'</div><label>Percorso a cui assegnare gli XP<select name="path">'+optsQ(paths.map(p=>p[0]))+'</select></label><p class="warnQ"></p><button class="key active full">Crea categoria</button><button type="button" class="textLink prevQ">‹ Indietro</button></form>');
  tileEvents();one('.prevQ').onclick=()=>back?newJob(back):menuQ();
  one('#categoryQ').onsubmit=e=>{
  e.preventDefault();const f=e.target.elements,c={cat:f.cat.value.trim(),pic:pressedQ('.icoQ'),tint:pressedQ('.inkQ'),path:+f.path.value};
- if(!checkV(c,true)||matchCat(c.cat)>=0){one('.warnQ').textContent='Inserisci un nome nuovo.';return}
+ if(!checkV(c,true)||matchCat(c.cat)>=0||ambiti.some(a=>a.nome.toLowerCase()===c.cat.toLowerCase())){one('.warnQ').textContent='Inserisci un nome nuovo.';return}
  vault.cats.push(c);makeCat(c);keepForge();const idx=shelves.length-1;
  if(back){newJob({...back,category:idx,branch:''});return}
  modal.close();pivot(idx);if(!savedQ)show('chest','Categoria creata','Disponibile solo in questa sessione.')
  }
 }
 function newJob(old={}){
- const cat=+(old.category??(shelf>=0?shelf:0));
- pageQ('Nuova sfida','<form id="createQ"><label>Categoria<select name="category">'+optsQ(shelves.map(s=>s[0]),cat)+'</select></label><button type="button" class="textLink" id="addCatQ">+ Crea una categoria</button>'+
+ const zone=ambitiQ(),cat=zone.indexOf(zone.find(z=>z.scaffali.includes(+(old.category??(shelf>=0?shelf:0)))));
+ pageQ('Nuova sfida','<form id="createQ"><label>Categoria<select name="category">'+optsQ(zone.map(z=>z.nome),cat)+'</select></label><button type="button" class="textLink" id="addCatQ">+ Crea una categoria</button>'+
  '<label>Disciplina<input name="branch" list="libQ" required maxlength="30" placeholder="Scegli o scrivi una disciplina"></label><datalist id="libQ"></datalist>'+
  '<label>Nome della sfida<input name="title" required maxlength="55" placeholder="Es. Un acquerello al giorno"></label><label>Descrizione e regole<textarea name="desc" required maxlength="400" placeholder="Cosa conta e come verificare il risultato?"></textarea></label>'+
  '<h3>Obiettivo settimanale</h3><div class="duoQ"><label>Quantità<input type="number" min="1" max="100000" required name="qty" value="1"></label><label>Unità<input list="unitsQ" name="unit" maxlength="20" required placeholder="Es. sessioni"></label></div><datalist id="unitsQ">'+['giorni','km','pagine','minuti','sessioni','ore','volte','metri','capitoli','partite'].map(u=>'<option>'+u+'</option>').join('')+'</datalist>'+
@@ -1907,10 +1948,14 @@ function newJob(old={}){
  '<label>Destinazione XP<select name="scope"><option value="0">Classifica e percorso</option><option value="1">Solo percorso personale</option></select></label><p class="fine" id="scopeQ"></p>'+
  '<label>Oggetto premio<select name="reward">'+optsQ(prizeList)+'</select></label><div id="badgeQ" hidden><label>Nome del trofeo<input maxlength="35" name="trophy" placeholder="Es. Pennello d’oro"></label>'+tilesQ(old.emblem||0)+'</div><div class="pair giftQ" id="giftPreview"></div><p class="warnQ"></p><button class="key active full">Rivedi e condividi ›</button></form>');
  const form=one('#createQ'),f=form.elements;
- for(const [k,v] of Object.entries(old))if(f.namedItem(k))f.namedItem(k).value=v;
- const values=()=>({...Object.fromEntries(new FormData(form)),emblem:pressedQ('.icoQ')});
- function branchList(){one('#libQ').innerHTML=shelves[+f.category.value][4].map(a=>'<option>'+a[0]+'</option>').join('')}
- branchList();if(!old.branch&&cat===shelf&&discipline>=0)f.branch.value=decodeQ(shelves[cat][4][discipline][0]);
+ for(const [k,v] of Object.entries(old))if(k!=='category'&&f.namedItem(k))f.namedItem(k).value=v;
+ // una disciplina già esistente tiene la sua categoria interna, una nuova va in quella principale dell'ambito
+ const values=()=>{
+  const d=Object.fromEntries(new FormData(form)),z=zone[+d.category],nome=cleanQ(nomeAttuale(d.branch)).toLowerCase();
+  return {...d,category:z.scaffali.find(c=>shelves[c][4].some(v=>v[0].toLowerCase()===nome))??z.nuove??z.scaffali[0],emblem:pressedQ('.icoQ')}
+ };
+ function branchList(){one('#libQ').innerHTML=disciplineQ(zone[+f.category.value].scaffali).map(a=>'<option>'+a.nome+'</option>').join('')}
+ branchList();if(!old.branch&&shelf>=0&&discipline>=0)f.branch.value=decodeQ(shelves[shelf][4][discipline][0]);
  f.category.onchange=()=>{f.branch.value='';branchList()};
  one('#addCatQ').onclick=()=>newCat(values());
  function scope(){
@@ -1927,14 +1972,14 @@ function newJob(old={}){
  tileEvents();one('.icoQ').addEventListener('click',gift);f.reward.onchange=gift;f.trophy.oninput=gift;gift();
  form.onsubmit=e=>{
  e.preventDefault();scope();const data=values(),s=shelves[+data.category];
- const v={cat:decodeQ(s[0]),pic:symbols.indexOf(s[1]),path:s[2],tint:Math.max(0,swatches.indexOf(s[3])),title:data.title.trim(),branch:data.branch.trim(),desc:data.desc.trim(),qty:+data.qty,unit:data.unit.trim(),day:data.day,diff:+data.diff,xp:+data.xp,pen:+data.pen,personal:data.scope==='1',reward:+data.reward,trophy:data.trophy.trim(),emblem:data.emblem};
+ const v={cat:decodeQ(s[0]),pic:Math.max(0,symbols.indexOf(s[1])),path:s[2],tint:Math.max(0,swatches.indexOf(s[3])),title:data.title.trim(),branch:data.branch.trim(),desc:data.desc.trim(),qty:+data.qty,unit:data.unit.trim(),day:data.day,diff:+data.diff,xp:+data.xp,pen:+data.pen,personal:data.scope==='1',reward:+data.reward,trophy:data.trophy.trim(),emblem:data.emblem};
  if(!checkV(v)){one('.warnQ').textContent='Controlla i campi e completa i dati mancanti.';return}
  reviewQ(v,()=>newJob(data))
  }
 }
 function decodeQ(x){const t=document.createElement('textarea');t.innerHTML=x;return t.value}
 function summaryQ(v){
- return '<div class="box summaryQ"><span class="fine">'+cleanQ(v.cat)+' · '+cleanQ(v.branch)+'</span><h3>'+cleanQ(v.title)+'</h3><p>'+cleanQ(v.desc)+'</p><b>'+v.qty+' '+cleanQ(v.unit)+' · Entro '+v.day.toLowerCase()+'</b><p>'+[...tiers,'Epica'][v.diff]+' · +'+v.xp+' / −'+v.pen+' XP</p><small>'+paths[v.path][0]+' · '+(v.personal?'Solo personali':'In classifica')+'</small><div class="pair giftQ">'+awardArt(v)+rewardName(v)+'</div></div>'
+ return '<div class="box summaryQ"><span class="fine">'+(matchCat(v.cat)<0?cleanQ(v.cat):ambitoDi(matchCat(v.cat)).nome)+' · '+cleanQ(v.branch)+'</span><h3>'+cleanQ(v.title)+'</h3><p>'+cleanQ(v.desc)+'</p><b>'+v.qty+' '+cleanQ(v.unit)+' · Entro '+v.day.toLowerCase()+'</b><p>'+[...tiers,'Epica'][v.diff]+' · +'+v.xp+' / −'+v.pen+' XP</p><small>'+paths[v.path][0]+' · '+(v.personal?'Solo personali':'In classifica')+'</small><div class="pair giftQ">'+awardArt(v)+rewardName(v)+'</div></div>'
 }
 function transferQ(v){
  return '<label>Codice per gli amici<textarea readonly id="shareQ">'+cleanQ('RPG1:'+JSON.stringify(v))+'</textarea></label><button class="key full" id="copyQ">Copia codice</button><p class="fine">Gli amici possono incollarlo in Sfide → + → Importa sfida. Ogni giocatore conferma sul suo dispositivo.</p>'
@@ -2292,7 +2337,7 @@ function openLedger(){
 }
 
 // ---------- base: 8 spazi tra missioni comuni e missioni delle categorie ----------
-function shelfName(c){return c===null||c===undefined?'Comune':shelves[c][0]}
+function shelfName(c){return c===null||c===undefined?'Comune':ambitoDi(c).nome}
 function costTxt(slot){const c=RPG.changeCost(slot);return c?'costa '+c+' XP':'gratis'}
 const diffTxt=m=>tiers[m.diff??0]+' · +'+(m.punti??REGOLE.puntiMissione[m.diff??0])+' XP';
 function baseTxt(){ // quanto si può arrivare a guadagnare e se basta per la serie
@@ -2320,17 +2365,17 @@ function done(r){
 function chooseMission(title,info,pick){
  modal.close();show('flag',title,info);modal.classList.add('creator');
  const mine=new Set(RPG.plan().missioni.map(m=>m.tipo)),groups={};
- for(const [t,d] of Object.entries(REGOLE.missioniTipi))if(!mine.has(t))(groups[d.scaffale??'c']??=[]).push(t);
+ for(const [t,d] of Object.entries(REGOLE.missioniTipi))if(!mine.has(t)&&!missioniNascoste.has(t))(groups[d.scaffale===undefined?'c':ambitoDi(d.scaffale).scaffali[0]]??=[]).push(t);
  const box=document.createElement('div');box.className='baseList';
  box.innerHTML=Object.entries(groups).map(([g,ts])=>'<h3>'+shelfName(g==='c'?null:+g)+'</h3>'+ts.map(t=>'<button class="key full pickM" data-t="'+t+'"></button>').join('')).join('');
  box.querySelectorAll('.pickM').forEach(b=>{const m=RPG.preview(b.dataset.t);b.textContent=m.nome+' · +'+REGOLE.puntiMissione[m.diff]+' XP';b.onclick=()=>pick(b.dataset.t)});
  modal.insertBefore(box,one('dialog .close'))
 }
 function joinBoxHTML(c){
- const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),oggi=new Set(RPG.missionsFor(RPG.today()).map(m=>m.tipo)),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>REGOLE.missioniTipi[t].scaffale===c);
+ const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),oggi=new Set(RPG.missionsFor(RPG.today()).map(m=>m.tipo)),zona=ambitoDi(c),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>zona.scaffali.includes(REGOLE.missioniTipi[t].scaffale)&&(mine.has(t)||!missioniNascoste.has(t)));
  if(!tipi.length)return '';
  const inCat=tipi.some(t=>mine.has(t)),full=p.missioni.length>=p.max;
- return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+shelves[c][0]+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce con il livello di '+paths[shelves[c][2]][0]+'. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi '+dalTxt()+' e da subito puoi iscriverti alle sfide di '+shelves[c][0]+'.')+'</p>'+
+ return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+zona.nome+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce insieme al tuo livello. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi '+dalTxt()+' e da subito puoi iscriverti alle sfide di '+zona.nome+'.')+'</p>'+
   tipi.map(t=>{const m=RPG.preview(t),inB=mine.has(t);return '<div class="baseRow"><span><strong>'+cleanQ(m.nome)+'</strong><small>'+diffTxt(m)+' · '+(m.prossimo!==undefined?'Prossimo traguardo: '+cleanQ(REGOLE.missioniTipi[t].nome.replace('{v}',Number(m.prossimo).toLocaleString('it-IT')))+' · ogni '+REGOLE.livelliPasso+' livelli':'Traguardo fisso')+'</small></span>'+(inB?'<b class="xp">'+(oggi.has(t)?'Nella base':'Da domani')+'</b>':'<button class="key" data-join="'+t+'">'+(full?'Sostituisci':'Partecipa')+'</button>')+'</div>'}).join('')+'</div>'
 }
 function wireJoin(){
@@ -2349,7 +2394,7 @@ function skillHTML(c,j){ // albero dei cinque livelli: due nel tronco, poi tre r
   const s=L[l].serve,fatto=s&&k>=s,mia=enrolled.includes(id(l,r)),testo='<strong>'+L[l].nome+'</strong><small>'+(!ok?'Chiuso':mia?'In corso':s?Math.min(k,s)+' / '+s+' settimane':k+(k===1?' settimana':' settimane'))+'</small>';
   return ok?'<a class="nodoQ '+(fatto?'fatto':'aperto')+'" href="#sfide/'+id(l,r)+'">'+icon(fatto?'cup':'flag',20)+testo+'</a>':'<span class="nodoQ">'+icon('lock',20)+testo+'</span>'
  };
- return '<div class="box alberoQ"><h3>Livelli di '+shelves[c][4][j][0]+'</h3><p class="fine">Completa le sfide di un livello per aprire quello dopo. Dall’Intermedio scegli un ramo: gli altri si aprono quando arrivi ad Avanzato.</p>'+
+ return '<div class="box alberoQ"><h3>Livelli di '+shelves[c][4][j][0]+'</h3><p class="fine">Completa le sfide di un livello per aprire quello dopo. Dall’Intermedio scegli un ramo: gli altri si aprono quando arrivi ad Avanzato.</p>'+(avvertenzeQ[shelves[c][4][j][0]]?'<p class="fine note">'+avvertenzeQ[shelves[c][4][j][0]]+'</p>':'')+
   '<div class="troncoQ">'+nodo(0,0,n[0],open[0])+nodo(1,0,n[1],open[1])+'</div><div class="ramiQ3">'+rami.map(([nome],r)=>'<div><em>'+nome+'</em>'+[2,3,4].map(l=>nodo(l,r,n[l][r],open[l][r])).join('')+'</div>').join('')+'</div>'+
   (RPG.testAvailable(c,j)?'<button class="textLink testQ" data-c="'+c+'" data-j="'+j+'">Hai già esperienza? Prova d’ingresso ›</button>':'')+'</div>'
 }
@@ -2400,7 +2445,7 @@ function syncChallenges(){
 function mountImpresa(){ // scheda Imprese: se ne sceglie una, si completa e si apre il cancello
  const card=cs[2],lv=REGOLE.cancelli[0].livello,xp=REGOLE.difficolta[3].xp,mia=RPG.state.impresaScelta,aperta=RPG.impresaAperta();if(!card)return;
  const fatte=Object.entries(RPG.state.imprese),day=d=>d.split('-').reverse().join('/');
- const riga=(id,extra)=>{const m=REGOLE.imprese[id];return '<div class="baseRow">'+icon(shelves[m.scaffale][1],24)+'<span><strong>'+m.nome+'</strong><small>'+shelves[m.scaffale][0]+' · '+m.testo+'</small></span>'+extra+'</div>'};
+ const riga=(id,extra)=>{const m=REGOLE.imprese[id];return '<div class="baseRow">'+icon(ambitoDi(m.scaffale).ico,24)+'<span><strong>'+m.nome+'</strong><small>'+ambitoDi(m.scaffale).nome+' · '+m.testo+'</small></span>'+extra+'</div>'};
  card.innerHTML='<div class="row"><b class="pair">'+icon('cup',32)+'Impresa</b><span class="xp">+'+xp+' XP</span></div>'+
   (fatte.length?'<h3>Impresa completata</h3>'+fatte.map(([id,d])=>riga(id,'<b class="xp">'+day(d)+'</b>')).join('')+'<p class="fine note">Il cancello del livello '+lv+' è aperto.</p>':'')+
   (!aperta?'':mia?'<h3>La tua Impresa</h3>'+riga(mia.id,'')+'<p class="fine note">Scelta il '+day(mia.dal)+'. Conta quello che fai da questo giorno.</p><button class="key full" id="impresaBtn">Ho completato l’Impresa</button><button class="textLink" id="impresaSwap">Cambia Impresa</button>':
@@ -2440,7 +2485,7 @@ var ONLINE_BOARD=null;
 function onlineKeys(){return Object.keys(localStorage).filter(k=>k.startsWith('realLife.')&&!k.startsWith('realLife.cloud.'))}
 function onlineSummary(){
  const h=RPG.hero(perc()),m=RPG.today().slice(0,7);
- return {livello:h.livello,rango:h.rango,xp:h.xp,serie:h.serie,stagione:{[m]:RPG.seasonXP()},look:[...look],categorie:RPG.joined().map(c=>shelves[c][0])}
+ return {livello:h.livello,rango:h.rango,xp:h.xp,serie:h.serie,stagione:{[m]:RPG.seasonXP()},look:[...look],categorie:[...new Set(RPG.joined().map(c=>ambitoDi(c).nome))]}
 }
 let pushTimer=null;
 function schedulePush(){if(!ONLINE)return;clearTimeout(pushTimer);pushTimer=setTimeout(pushNow,2500)}

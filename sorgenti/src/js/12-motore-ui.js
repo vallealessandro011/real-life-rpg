@@ -70,7 +70,7 @@ function openLedger(){
 }
 
 // ---------- base: 8 spazi tra missioni comuni e missioni delle categorie ----------
-function shelfName(c){return c===null||c===undefined?'Comune':shelves[c][0]}
+function shelfName(c){return c===null||c===undefined?'Comune':ambitoDi(c).nome}
 function costTxt(slot){const c=RPG.changeCost(slot);return c?'costa '+c+' XP':'gratis'}
 const diffTxt=m=>tiers[m.diff??0]+' · +'+(m.punti??REGOLE.puntiMissione[m.diff??0])+' XP';
 function baseTxt(){ // quanto si può arrivare a guadagnare e se basta per la serie
@@ -98,17 +98,17 @@ function done(r){
 function chooseMission(title,info,pick){
  modal.close();show('flag',title,info);modal.classList.add('creator');
  const mine=new Set(RPG.plan().missioni.map(m=>m.tipo)),groups={};
- for(const [t,d] of Object.entries(REGOLE.missioniTipi))if(!mine.has(t))(groups[d.scaffale??'c']??=[]).push(t);
+ for(const [t,d] of Object.entries(REGOLE.missioniTipi))if(!mine.has(t)&&!missioniNascoste.has(t))(groups[d.scaffale===undefined?'c':ambitoDi(d.scaffale).scaffali[0]]??=[]).push(t);
  const box=document.createElement('div');box.className='baseList';
  box.innerHTML=Object.entries(groups).map(([g,ts])=>'<h3>'+shelfName(g==='c'?null:+g)+'</h3>'+ts.map(t=>'<button class="key full pickM" data-t="'+t+'"></button>').join('')).join('');
  box.querySelectorAll('.pickM').forEach(b=>{const m=RPG.preview(b.dataset.t);b.textContent=m.nome+' · +'+REGOLE.puntiMissione[m.diff]+' XP';b.onclick=()=>pick(b.dataset.t)});
  modal.insertBefore(box,one('dialog .close'))
 }
 function joinBoxHTML(c){
- const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),oggi=new Set(RPG.missionsFor(RPG.today()).map(m=>m.tipo)),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>REGOLE.missioniTipi[t].scaffale===c);
+ const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),oggi=new Set(RPG.missionsFor(RPG.today()).map(m=>m.tipo)),zona=ambitoDi(c),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>zona.scaffali.includes(REGOLE.missioniTipi[t].scaffale)&&(mine.has(t)||!missioniNascoste.has(t)));
  if(!tipi.length)return '';
  const inCat=tipi.some(t=>mine.has(t)),full=p.missioni.length>=p.max;
- return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+shelves[c][0]+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce con il livello di '+paths[shelves[c][2]][0]+'. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi '+dalTxt()+' e da subito puoi iscriverti alle sfide di '+shelves[c][0]+'.')+'</p>'+
+ return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+zona.nome+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce insieme al tuo livello. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi '+dalTxt()+' e da subito puoi iscriverti alle sfide di '+zona.nome+'.')+'</p>'+
   tipi.map(t=>{const m=RPG.preview(t),inB=mine.has(t);return '<div class="baseRow"><span><strong>'+cleanQ(m.nome)+'</strong><small>'+diffTxt(m)+' · '+(m.prossimo!==undefined?'Prossimo traguardo: '+cleanQ(REGOLE.missioniTipi[t].nome.replace('{v}',Number(m.prossimo).toLocaleString('it-IT')))+' · ogni '+REGOLE.livelliPasso+' livelli':'Traguardo fisso')+'</small></span>'+(inB?'<b class="xp">'+(oggi.has(t)?'Nella base':'Da domani')+'</b>':'<button class="key" data-join="'+t+'">'+(full?'Sostituisci':'Partecipa')+'</button>')+'</div>'}).join('')+'</div>'
 }
 function wireJoin(){
@@ -127,7 +127,7 @@ function skillHTML(c,j){ // albero dei cinque livelli: due nel tronco, poi tre r
   const s=L[l].serve,fatto=s&&k>=s,mia=enrolled.includes(id(l,r)),testo='<strong>'+L[l].nome+'</strong><small>'+(!ok?'Chiuso':mia?'In corso':s?Math.min(k,s)+' / '+s+' settimane':k+(k===1?' settimana':' settimane'))+'</small>';
   return ok?'<a class="nodoQ '+(fatto?'fatto':'aperto')+'" href="#sfide/'+id(l,r)+'">'+icon(fatto?'cup':'flag',20)+testo+'</a>':'<span class="nodoQ">'+icon('lock',20)+testo+'</span>'
  };
- return '<div class="box alberoQ"><h3>Livelli di '+shelves[c][4][j][0]+'</h3><p class="fine">Completa le sfide di un livello per aprire quello dopo. Dall’Intermedio scegli un ramo: gli altri si aprono quando arrivi ad Avanzato.</p>'+
+ return '<div class="box alberoQ"><h3>Livelli di '+shelves[c][4][j][0]+'</h3><p class="fine">Completa le sfide di un livello per aprire quello dopo. Dall’Intermedio scegli un ramo: gli altri si aprono quando arrivi ad Avanzato.</p>'+(avvertenzeQ[shelves[c][4][j][0]]?'<p class="fine note">'+avvertenzeQ[shelves[c][4][j][0]]+'</p>':'')+
   '<div class="troncoQ">'+nodo(0,0,n[0],open[0])+nodo(1,0,n[1],open[1])+'</div><div class="ramiQ3">'+rami.map(([nome],r)=>'<div><em>'+nome+'</em>'+[2,3,4].map(l=>nodo(l,r,n[l][r],open[l][r])).join('')+'</div>').join('')+'</div>'+
   (RPG.testAvailable(c,j)?'<button class="textLink testQ" data-c="'+c+'" data-j="'+j+'">Hai già esperienza? Prova d’ingresso ›</button>':'')+'</div>'
 }
@@ -178,7 +178,7 @@ function syncChallenges(){
 function mountImpresa(){ // scheda Imprese: se ne sceglie una, si completa e si apre il cancello
  const card=cs[2],lv=REGOLE.cancelli[0].livello,xp=REGOLE.difficolta[3].xp,mia=RPG.state.impresaScelta,aperta=RPG.impresaAperta();if(!card)return;
  const fatte=Object.entries(RPG.state.imprese),day=d=>d.split('-').reverse().join('/');
- const riga=(id,extra)=>{const m=REGOLE.imprese[id];return '<div class="baseRow">'+icon(shelves[m.scaffale][1],24)+'<span><strong>'+m.nome+'</strong><small>'+shelves[m.scaffale][0]+' · '+m.testo+'</small></span>'+extra+'</div>'};
+ const riga=(id,extra)=>{const m=REGOLE.imprese[id];return '<div class="baseRow">'+icon(ambitoDi(m.scaffale).ico,24)+'<span><strong>'+m.nome+'</strong><small>'+ambitoDi(m.scaffale).nome+' · '+m.testo+'</small></span>'+extra+'</div>'};
  card.innerHTML='<div class="row"><b class="pair">'+icon('cup',32)+'Impresa</b><span class="xp">+'+xp+' XP</span></div>'+
   (fatte.length?'<h3>Impresa completata</h3>'+fatte.map(([id,d])=>riga(id,'<b class="xp">'+day(d)+'</b>')).join('')+'<p class="fine note">Il cancello del livello '+lv+' è aperto.</p>':'')+
   (!aperta?'':mia?'<h3>La tua Impresa</h3>'+riga(mia.id,'')+'<p class="fine note">Scelta il '+day(mia.dal)+'. Conta quello che fai da questo giorno.</p><button class="key full" id="impresaBtn">Ho completato l’Impresa</button><button class="textLink" id="impresaSwap">Cambia Impresa</button>':

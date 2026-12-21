@@ -53,12 +53,12 @@ const subject=q=>shelves[q.c][4][q.j][0];
 const other=q=>enrolled.find(id=>Q(id).c===q.c&&Q(id).j===q.j);
 // una sfida si vede nel catalogo se il suo livello è aperto; le vecchie solo se già in corso, quelle create dal gruppo sempre
 const openQ=q=>q.liv===undefined?!!q.custom||enrolled.includes(q.id):[RPG.skillOpen(q.c,q.j)[q.liv]].flat()[q.r];
-const hiddenQ=(c,j)=>nascosteQ.has(c+':'+j)&&!(RPG.state.completate[c+':'+j]||[]).length&&!catalogue.some(q=>q.c===c&&q.j===j&&openQ(q));
+const hiddenQ=(c,j)=>nascosteQ.has(c+':'+j)&&!(RPG.state.completate[c+':'+j]||[]).length&&!enrolled.some(id=>Q(id).c===c&&Q(id).j===j)&&!catalogue.some(q=>q.c===c&&q.j===j&&openQ(q));
 function eligibility(q,prova=false){
  if(enrolled.includes(q.id))return 'Iscrizione attiva';
  if(settled)return 'Settimana chiusa';
  if(q.liv>0&&!prova&&!openQ(q))return 'Livello ancora chiuso.';
- if(!RPG.joined().includes(q.c))return 'Per iscriverti partecipa a '+shelves[q.c][0]+': scegli una sua missione quotidiana.';
+ if(!partecipiA(q.c))return 'Per iscriverti partecipa a '+ambitoDi(q.c).nome+': scegli una sua missione quotidiana.';
  if(other(q)!==undefined)return 'Hai già scelto una sfida di '+subject(q).toLowerCase()+'.';
  if(!q.personal&&enrolled.filter(id=>!Q(id).personal).length>=REGOLE.maxSfide)return 'Hai già '+REGOLE.maxSfide+' sfide questa settimana: è il massimo.';
  return ''
@@ -75,20 +75,19 @@ function budget(){
 }
 function picker(){
  const wrap=one('#picker');
- const search=term.trim().toLowerCase();
- const found=allQ().filter(q=>openQ(q)&&(shelf<0||q.c===shelf)&&(discipline<0||q.j===discipline)&&(grade<0||grade===gradeQ(q))&&[subject(q),shelves[q.c][0],q.name].join(' ').toLowerCase().includes(search));
+ const search=term.trim().toLowerCase(),zona=shelf>=0?ambitoDi(shelf):null;
+ const found=allQ().filter(q=>openQ(q)&&!hiddenQ(q.c,q.j)&&(shelf<0||(discipline<0?zona.scaffali.includes(q.c):q.c===shelf&&q.j===discipline))&&(grade<0||grade===gradeQ(q))&&[subject(q),ambitoDi(q.c).nome,shelves[q.c][0],q.name].join(' ').toLowerCase().includes(search));
  if(shelf<0&&!search&&grade<0){
- wrap.innerHTML='<div class="rackQ">'+shelves.map(([title,n,p,color,activities],i)=>'<button class="box topic" data-topic="'+i+'" style="--tint:'+color+'">'+icon(n,32)+'<span><strong>'+title+'</strong>'+(RPG.joined().includes(i)?'<em class="ramoTag">Partecipi</em>':'')+'<small>'+(vis=>vis.length?vis.slice(0,3).map(v=>v[0]).join(' · ')+(vis.length>3?'…':''):'Aggiungi la prima sfida')(activities.filter((v,j)=>!hiddenQ(i,j)))+'</small></span><i>›</i></button>').join('')+'</div>';
+ wrap.innerHTML='<div class="rackQ">'+ambitiQ().map(({nome,sotto,ico,colore,scaffali})=>{const vis=disciplineQ(scaffali);return '<button class="box topic" data-topic="'+scaffali[0]+'" style="--tint:'+colore+'">'+icon(ico,32)+'<span><strong>'+nome+'</strong>'+(sotto?'<em class="ramoTag">'+sotto+'</em>':'')+(partecipiA(scaffali[0])?'<em class="ramoTag">Partecipi</em>':'')+'<small>'+(vis.length?vis.slice(0,4).map(v=>v.nome).join(' · ')+(vis.length>4?'…':''):'Aggiungi la prima sfida')+'</small></span><i>›</i></button>'}).join('')+'</div>';
  all('[data-topic]').forEach(b=>b.onclick=()=>{shelf=+b.dataset.topic;discipline=-1;picker();scrollTo(0,0)});return
  }
  let head='<button id="allQ" class="back">‹ Tutte le categorie</button>';
  if(shelf>=0){
- const s=shelves[shelf];
- head+='<h2>'+icon(s[1])+s[0]+'</h2><div class="chipsQ">'+[['Tutte',-1],...s[4].map((v,j)=>[v[0],j]).filter(([,j])=>!hiddenQ(shelf,j)||j===discipline)].map(([x,j])=>'<button data-j="'+j+'" aria-pressed="'+(discipline===j)+'">'+x+'</button>').join('')+'</div>'
+ head+='<h2>'+icon(zona.ico)+zona.nome+'</h2><div class="chipsQ"><button data-j="-1" aria-pressed="'+(discipline<0)+'">Tutte</button>'+disciplineQ(zona.scaffali).map(v=>'<button data-c="'+v.c+'" data-j="'+v.j+'" aria-pressed="'+(shelf===v.c&&discipline===v.j)+'">'+v.nome+'</button>').join('')+'</div>'
  }
  wrap.innerHTML=head+'<div class="fine">'+found.length+(found.length===1?' sfida':' sfide')+'</div>'+found.map(q=>cardQ(q,false)).join('')+(!found.length?'<p class="fine note">Usa + Crea per aggiungere una sfida o cambia i filtri.</p>':'');
  one('#allQ').onclick=()=>{shelf=discipline=grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;picker()};
- all('.chipsQ button').forEach(b=>b.onclick=()=>{discipline=+b.dataset.j;picker()});
+ all('.chipsQ button').forEach(b=>b.onclick=()=>{discipline=+b.dataset.j;if(b.dataset.c)shelf=+b.dataset.c;picker()});
  wireQ(wrap);
  if(shelf>=0){one('#picker .fine').insertAdjacentHTML('beforebegin',(discipline>=0?skillHTML(shelf,discipline):'')+joinBoxHTML(shelf));wireJoin();wireTest()}
  if(shelf>=0)one('#picker h2').insertAdjacentHTML('afterend','<a class="textLink" href="#percorsi/'+regions().findIndex(g=>g.c===shelf)+(discipline<0?'':'/'+discipline)+'">Albero abilità ›</a>')
@@ -97,7 +96,7 @@ const gradeQ=q=>q.liv??[0,1,3,4][q.d]; // le sfide create dal gruppo hanno quatt
 function goalQ(q){return q.parti||q.id<2?q.name:q.name+' · '+q.qty+' '+(q.qty===1?'giorno':q.unit)}
 function cardQ(q,mine){
  let id=q.id,active=enrolled.includes(id),s=shelves[q.c],price=priceQ(q);
- return '<article class="box entryQ" style="--fill:'+s[3]+'"><div class="row"><b class="pair">'+icon(s[1],23)+subject(q)+'</b><span class="xp">+'+price+' XP</span></div>'+(q.ramoNome?'<small class="ramoTag">Ramo '+q.ramoNome+'</small>':'')+'<h3>'+goalQ(q)+'</h3>'+(q.custom?customInfo(q):'')+'<div class="row"><small>'+s[0]+' · '+typeQ(q)+'</small><small class="red">'+(active&&RPG.isTest(q.c,q.j,id)?'Prova d’ingresso · nessuna penalità':'Se fallisci −'+penQ(q)+' XP')+'</small></div>'+(mine&&q.parti?'<ul class="partiQ">'+q.parti.map((p,i)=>{const v=partQ(id)[i];return '<li'+(v>=p.n?' class="xp-ok"':'')+'><span>'+p.t+'</span><b>'+v+' / '+p.n+'</b></li>'}).join('')+'</ul>':'')+(mine?'<div class="track" style="--v:'+(valueQ(id)/q.qty*100)+'%"></div><div class="row"><small>'+formatQ(id)+'</small><small>'+(doneQ(id)?'Completata':settled?'Mancata':'In corso')+'</small></div>':'')+'<button class="key full" data-q="'+id+'">'+(mine?(settled?'Risultato':doneQ(id)?'Completata · Modifica':'Aggiorna progressi'):active?'Nelle mie sfide ›':'Dettagli e iscrizione ›')+'</button>'+ (mine&&!fixedQ&&!settled&&!doneQ(id)?'<button class="textLink dropQ" data-drop="'+id+'">Sostituisci</button>':'')+'</article>'
+ return '<article class="box entryQ" style="--fill:'+s[3]+'"><div class="row"><b class="pair">'+icon(s[1],23)+subject(q)+'</b><span class="xp">+'+price+' XP</span></div>'+(q.ramoNome?'<small class="ramoTag">Ramo '+q.ramoNome+'</small>':'')+'<h3>'+goalQ(q)+'</h3>'+(q.custom?customInfo(q):'')+'<div class="row"><small>'+ambitoDi(q.c).nome+' · '+typeQ(q)+'</small><small class="red">'+(active&&RPG.isTest(q.c,q.j,id)?'Prova d’ingresso · nessuna penalità':'Se fallisci −'+penQ(q)+' XP')+'</small></div>'+(mine&&q.parti?'<ul class="partiQ">'+q.parti.map((p,i)=>{const v=partQ(id)[i];return '<li'+(v>=p.n?' class="xp-ok"':'')+'><span>'+p.t+'</span><b>'+v+' / '+p.n+'</b></li>'}).join('')+'</ul>':'')+(mine?'<div class="track" style="--v:'+(valueQ(id)/q.qty*100)+'%"></div><div class="row"><small>'+formatQ(id)+'</small><small>'+(doneQ(id)?'Completata':settled?'Mancata':'In corso')+'</small></div>':'')+'<button class="key full" data-q="'+id+'">'+(mine?(settled?'Risultato':doneQ(id)?'Completata · Modifica':'Aggiorna progressi'):active?'Nelle mie sfide ›':'Dettagli e iscrizione ›')+'</button>'+ (mine&&!fixedQ&&!settled&&!doneQ(id)?'<button class="textLink dropQ" data-drop="'+id+'">Sostituisci</button>':'')+'</article>'
 }
 function wireQ(box){
  box.querySelectorAll('[data-q]').forEach(btn=>{const q=Q(+btn.dataset.q);btn.insertAdjacentHTML('afterend','<a class="textLink" href="#percorsi/'+regions().findIndex(g=>g.c===q.c)+'/'+q.j+'">Vedi traguardi ›</a>')});box.querySelectorAll('[data-share]').forEach(b=>b.onclick=()=>reviewQ(Q(+b.dataset.share).custom));
@@ -105,7 +104,7 @@ function wireQ(box){
  const id=+b.dataset.q,q=Q(id),s=shelves[q.c];
  if(enrolled.includes(id)){if(tabQ===0){choose(1);focusQ(id)}else updateQ(q);return}
  const issue=eligibility(q);
- show(s[1],subject(q)+' · '+typeQ(q),goalQ(q)+'. Entro '+(q.custom?.day||'domenica')+'. Premio +'+priceQ(q)+' XP, penalità −'+penQ(q)+' XP. Percorso '+paths[s[2]][0]+'. '+issue,issue?(RPG.joined().includes(q.c)?[['Gestisci le mie sfide',()=>choose(1)]]:[['Partecipa a '+s[0],()=>{shelf=q.c;discipline=-1;grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;choose(0);one('.joinQ')?.scrollIntoView({block:'center'})}]]):[['Partecipa · +'+priceQ(q)+' XP',()=>{enrolled.push(id);saveQ();choose(1);focusQ(id)}]]);
+ show(s[1],subject(q)+' · '+typeQ(q),goalQ(q)+'. Entro '+(q.custom?.day||'domenica')+'. Premio +'+priceQ(q)+' XP, penalità −'+penQ(q)+' XP. Ambito '+ambitoDi(q.c).nome+'. '+issue,issue?(partecipiA(q.c)?[['Gestisci le mie sfide',()=>choose(1)]]:[['Partecipa a '+ambitoDi(q.c).nome,()=>{shelf=q.c;discipline=-1;grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;choose(0);one('.joinQ')?.scrollIntoView({block:'center'})}]]):[['Partecipa · +'+priceQ(q)+' XP',()=>{enrolled.push(id);saveQ();choose(1);focusQ(id)}]]);
  const late=issue?'':lateQ(q);if(late)one('dialog p').insertAdjacentHTML('afterend','<p class="warnQ" role="alert">'+late+'</p>')
  })
 }
