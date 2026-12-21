@@ -132,7 +132,7 @@ function road(r){
  }).join('')+'</div>'
 }
 // rami da mostrare in un ambito: quelli nascosti e i vecchi rami senza calendario solo se hanno già dei progressi
-function ramiVisti(gs,scaffali){return scaffali.flatMap(c=>gs.find(g=>g.c===c).branches).filter(z=>info(z).n||totalR(z)||(z.legacy?z.cal:!hiddenQ(z.c,z.j)))}
+function ramiVisti(gs,scaffali){return scaffali.flatMap(k=>gs.flatMap(g=>g.branches.filter(z=>(z.legacy?z.c:casaQ(z.c,z.j))===k))).filter(z=>info(z).n||totalR(z)||(z.legacy?z.cal:!hiddenQ(z.c,z.j)))}
 function mapView(a,b){
  RPG.categories(totalsR()).forEach((x,i)=>paths[i][2]=x.livello); // livelli veri, non quelli della partita dimostrativa
  const t=one('#tree'),gs=regions(),g=gs[a],r=g?.branches[b];
@@ -141,13 +141,13 @@ function mapView(a,b){
  t.innerHTML='<a class="back" href="#percorsi">‹ Mappa</a><div class="row"><h2>'+icon('map')+'Percorsi</h2><a class="textLink routeQ" href="#sfide/segrete">'+icon('chest',22)+'Segrete ›</a></div><div class="box introR"><div class="row"><b class="pair">'+icon('cup')+list.length+' trofei</b><span class="xp">+'+totalsR().reduce((a,b)=>a+b,0)+' XP</span></div><p class="fine">Ogni scalino rivela una sfida segreta. Gli XP vanno al percorso, senza cambiare la classifica.'+(reliable?'':' Salvataggio locale non disponibile.')+'</p></div>'+
  ambitiQ().map(({nome,sotto,ico,scaffali})=>{const rami=ramiVisti(gs,scaffali);return '<a class="box path" href="#percorsi/'+gs.findIndex(g=>g.c===scaffali[0])+'"><i class="medal">'+icon(ico,33)+'</i><span><strong>'+nome+'</strong><small>'+(sotto?sotto+' · ':'')+rami.length+(rami.length===1?' ramo':' rami')+' · '+rami.reduce((t,r)=>t+info(r).n,0)+' / '+rami.length*4+' traguardi</small></span></a>'}).join('');return
  }
- const zona=ambitoDi(g.c),name=zona.nome;
+ const zona=ambitoDi(g.c,r&&!r.legacy?r.j:undefined),name=zona.nome;
  if(!r){
  t.innerHTML='<a class="back" href="#percorsi/elenco">‹ Tutti i percorsi</a><div class="box root topR">'+icon(zona.ico,34)+'<span><strong>'+name+'</strong><small>'+(zona.sotto||'XP · '+paths[g.sh[2]][0])+'</small></span></div>'+
  '<div class="grove">'+ramiVisti(gs,zona.scaffali).map(z=>'<a class="box sprout" href="#percorsi/'+z.a+'/'+z.j+'">'+icon(z.ico,28)+'<strong>'+z.label+'</strong><div class="ticks">'+z.goals.map((x,i)=>'<i class="'+(i<info(z).n?'found':'')+'"></i>').join('')+'</div><small>'+(info(z).n===4?'Completato':nf(totalR(z))+' / '+amountR(z,z.goals[info(z).n]))+'</small>'+(z.legacy||!ramiQ(z.c,z.j)?'':'<em class="ramoTag">'+REGOLE.livelliSfida[levelQ(z.c,z.j)].nome+'</em>')+'</a>').join('')+'</div><a class="key full" href="#sfide/ramo/'+g.c+'">Sfide · '+name+' ›</a>';return
  }
  const key=r.key,id=r.cal||'';
- t.innerHTML='<div class="row"><a class="back" href="#percorsi/'+a+'">‹ '+name+'</a>'+(r.legacy||!ramiQ(g.c,r.j)?'':'<a class="back" href="#percorsi/mappa/'+g.c+'/'+r.j+'">Vedi sulla mappa ›</a>')+'</div>'+road(r);
+ t.innerHTML='<div class="row"><a class="back" href="#percorsi/'+gs.findIndex(x=>x.c===zona.scaffali[0])+'">‹ '+name+'</a>'+(r.legacy||!ramiQ(g.c,r.j)?'':'<a class="back" href="#percorsi/mappa/'+g.c+'/'+r.j+'">Vedi sulla mappa ›</a>')+'</div>'+road(r);
  if(!r.legacy){t.querySelector('.row').insertAdjacentHTML('afterend',skillHTML(g.c,r.j));wireTest()}
  one('#registerR').onclick=()=>setTotal(r);
  all('.revealR').forEach(btn=>btn.onclick=()=>unlockAction(r,+btn.dataset.step));

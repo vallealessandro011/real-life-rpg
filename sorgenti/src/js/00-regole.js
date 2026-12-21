@@ -54,7 +54,7 @@ const REGOLE={
  livelliPasso:5,              // il traguardo sale ogni 5 livelli della categoria
  missioniTipi:{
   sonno:{nome:'Sonno regolare',diff:2,peso:3,cat:4,icona:'bed',scaffale:3,cal:2},
-  acqua:{nome:'2 litri d’acqua',diff:0,peso:1,cat:4,icona:'bottle',scaffale:3},
+  acqua:{nome:'2 litri d’acqua',diff:0,peso:1,cat:4,icona:'bottle',scaffale:0},
   risveglio:{nome:'Niente telefono nella prima mezz’ora',diff:1,peso:2,cat:3,icona:'sun',scaffale:5},
   allenamento:{nome:'Allenamento · {v} minuti',passi:[10,15,20,30,45],peso:2,cat:1,icona:'sword',scaffale:0},
   camminata:{nome:'Cammina · {v} passi',passi:[4000,6000,8000,10000,12000],peso:2,cat:1,icona:'boots',scaffale:0},
@@ -65,7 +65,7 @@ const REGOLE={
   disegno:{nome:'Disegno · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'map',scaffale:2},
   scrittura:{nome:'Scrittura · {v} parole',passi:[100,200,300,500,750],peso:2,cat:5,icona:'book',scaffale:2},
   musica:{nome:'Musica · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'bell',scaffale:2},
-  skincare:{nome:'Skincare mattina e sera',diff:0,peso:1,cat:4,icona:'bottle',scaffale:3},
+  skincare:{nome:'Skincare mattina e sera',diff:0,peso:1,cat:4,icona:'bottle',scaffale:0},
   meditazione:{nome:'Meditazione · {v} minuti',passi:[5,8,10,15,20],peso:2,cat:4,icona:'moon',scaffale:3},
   diario:{nome:'Diario · {v} righe',passi:[3,5,8,10,15],peso:1,cat:4,icona:'book',scaffale:3},
   aperto:{nome:'All’aperto · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:2,icona:'map',scaffale:4},

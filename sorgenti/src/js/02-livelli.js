@@ -11,10 +11,10 @@ shelves[4][4].push(['Avventura','Escursioni, campeggio e posti nuovi','uscite'],
 shelves[5][4].push(['Senza telefono','Passa ore e giornate senza telefono','giorni']);
 shelves[7][4].push(['Primo soccorso','Impara a intervenire in un’emergenza','tecniche']);
 // discipline che hanno cambiato nome: il vecchio resta valido nelle sfide create dal gruppo
-const nuoviNomi={relax:'Meditazione',artigianato:'Fai da te'},nomeAttuale=x=>nuoviNomi[String(x).trim().toLowerCase()]||x;
+const nuoviNomi={relax:'Meditazione',artigianato:'Fai da te',abitudini:'Liberarsi dai vizi'},nomeAttuale=x=>nuoviNomi[String(x).trim().toLowerCase()]||x;
 shelves.forEach(s=>s[4].forEach(v=>v[0]=nomeAttuale(v[0])));
 // discipline tolte dal gioco: le vede solo chi ha già dei progressi. Non si cancellano, per non spostare gli identificativi
-const nascosteQ=new Set(Object.entries({1:['Scacchi','Logica','Scoperte'],3:['Cura personale','Emozioni','Valori e scopo'],4:['Città','Natura','Cultura'],
+const nascosteQ=new Set(Object.entries({1:['Scacchi','Logica','Scoperte'],3:['Emozioni','Valori e scopo'],4:['Città','Natura','Cultura'],
  6:['Amicizie','Comunità','Aiuto'],7:['Casa','Organizzazione'],8:['Programmazione','Ricerca','Carriera','Soldi']})
  .flatMap(([c,nomi])=>nomi.map(n=>c+':'+shelves[c][4].findIndex(v=>v[0]===n))));
 const livelliSfide={
@@ -60,8 +60,8 @@ const livelliSfide={
 'Fotografia':[['20 scatti + 3 foto scelte','1 tema + 5 foto scelte','2 uscite + 8 foto elaborate','1 racconto in 10 foto','1 progetto di 12 foto con titolo e testo'],
  [['Ritratto','1 ritratto concordato con la persona'],['Strada','1 scena di vita quotidiana'],['Natura','1 soggetto naturale con luce del mattino o della sera']]]},
 3:{
-'Cura personale':[['4 giorni di routine','5 giorni di routine','6 giorni di routine','7 giorni di routine','7 giorni di routine + 1 abitudine nuova'],
- [['Pelle','1 routine completa mattina e sera'],['Postura','3 pause per la postura'],['Alimentazione','3 giorni con frutta e verdura a ogni pasto']]],
+'Cura personale':[['4 giorni di skincare, mattina e sera','5 giorni di skincare, mattina e sera','6 giorni di skincare, mattina e sera','7 giorni di skincare, mattina e sera','7 giorni di skincare, mattina e sera + 1 abitudine nuova per il corpo'],
+ [['Pelle','1 trattamento in più, per esempio una maschera o uno scrub'],['Postura','3 pause per la postura'],['Alimentazione','3 giorni con frutta e verdura a ogni pasto']]],
 'Meditazione':[['4 giorni con 5 minuti di meditazione','5 giorni con 10 minuti di meditazione','6 giorni con 13 minuti di meditazione','7 giorni con 15 minuti di meditazione','7 giorni con 20 minuti di meditazione'],
  [['Concentrazione','1 meditazione senza guida'],['Respiro','2 esercizi di respirazione lenta'],['Cammino','2 meditazioni camminando, all’aperto']]],
 'Diario':[['3 giorni con 3 righe','5 giorni con 5 righe','5 giorni con 10 righe','4 giorni con 15 minuti di scrittura','7 giorni di diario + 1 rilettura della settimana'],
@@ -90,7 +90,7 @@ const livelliSfide={
  [['Meno tempo','2 giorni con 10 minuti in meno del limite'],['Giorni liberi','1 giorno intero senza social'],['App tolte','1 app tolta dal telefono per la settimana']]],
 'Notifiche':[['5 app con le notifiche spente','3 giorni con notifiche solo 3 volte al giorno','5 giorni con notifiche solo 3 volte al giorno','7 giorni con notifiche solo 3 volte al giorno','7 giorni con notifiche solo 3 volte al giorno + 7 blocchi da 2 ore a telefono lontano'],
  [['Lavoro e studio','2 sessioni in modalità non disturbare'],['Sera','3 sere senza notifiche dopo cena'],['Fine settimana','1 giorno del weekend senza notifiche']]],
-'Abitudini':[['5 giorni segnando ogni volta che succede','3 giorni usando un’alternativa pronta','4 giorni senza','6 giorni senza','7 giorni senza'],
+'Liberarsi dai vizi':[['5 giorni segnando ogni volta che cedi al vizio scelto','3 giorni con un’alternativa pronta al posto del vizio','4 giorni senza il vizio scelto','6 giorni senza il vizio scelto','7 giorni senza il vizio scelto'],
  [['Sostituire','2 alternative nuove provate'],['Ridurre','1 situazione a rischio evitata'],['Smettere','1 persona informata del tuo obiettivo']]],
 'Senza telefono':[['2 giorni con 2 ore di fila senza telefono','4 giorni con 2 ore di fila senza telefono','5 giorni con 3 ore di fila senza telefono','4 giorni con 3 ore di fila senza telefono + 1 giorno intero senza telefono','5 giorni con 3 ore di fila senza telefono + 2 giorni interi senza telefono'],
  [['Notte','3 notti con il telefono fuori dalla camera'],['Compagnia','2 pasti o uscite con il telefono spento'],['Mattina','3 mattine senza telefono per la prima ora']]]},
@@ -124,6 +124,7 @@ const livelliSfide={
 const avvertenzeQ={
 'Doccia fredda':'Se hai problemi di cuore o di pressione, o sei in gravidanza, chiedi prima al medico. Comincia con poca acqua fredda a fine doccia e fermati se ti senti male.',
 'Primo soccorso':'Le sfide servono ad allenarsi e non sostituiscono un corso con istruttore. In un’emergenza vera chiama il 112.',
+'Liberarsi dai vizi':'Scegli un vizio, per esempio il fumo, e lavora su quello. Per una dipendenza da alcol o altre sostanze parla prima con un medico: smettere di colpo può essere pericoloso.',
 'Senza telefono':'Avvisa chi potrebbe cercarti e tieni il telefono raggiungibile per le emergenze.',
 'Avventura':'Controlla il meteo, di’ a qualcuno dove vai e scegli percorsi adatti a te.'};
 const ID_LIVELLI=RPG.ID_LIVELLI,livelliQ=new Map();

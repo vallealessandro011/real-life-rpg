@@ -104,8 +104,8 @@ function chooseMission(title,info,pick){
  box.querySelectorAll('.pickM').forEach(b=>{const m=RPG.preview(b.dataset.t);b.textContent=m.nome+' · +'+REGOLE.puntiMissione[m.diff]+' XP';b.onclick=()=>pick(b.dataset.t)});
  modal.insertBefore(box,one('dialog .close'))
 }
-function joinBoxHTML(c){
- const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),oggi=new Set(RPG.missionsFor(RPG.today()).map(m=>m.tipo)),zona=ambitoDi(c),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>zona.scaffali.includes(REGOLE.missioniTipi[t].scaffale)&&(mine.has(t)||!missioniNascoste.has(t)));
+function joinBoxHTML(c,j){
+ const p=RPG.plan(),mine=new Map(p.missioni.map(m=>[m.tipo,m])),oggi=new Set(RPG.missionsFor(RPG.today()).map(m=>m.tipo)),zona=ambitoDi(c,j),tipi=Object.keys(REGOLE.missioniTipi).filter(t=>zona.scaffali.includes(REGOLE.missioniTipi[t].scaffale)&&(mine.has(t)||!missioniNascoste.has(t)));
  if(!tipi.length)return '';
  const inCat=tipi.some(t=>mine.has(t)),full=p.missioni.length>=p.max;
  return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+zona.nome+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce insieme al tuo livello. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi '+dalTxt()+' e da subito puoi iscriverti alle sfide di '+zona.nome+'.')+'</p>'+

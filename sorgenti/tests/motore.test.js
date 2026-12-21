@@ -115,7 +115,7 @@ test('massimo 8 missioni nella base',()=>{const {R}=engine('2026-12-21');typed(R
 test('ogni spazio si cambia gratis una volta per stagione, poi costa 50 XP',()=>{const {R}=engine('2026-12-21');typed(R,'2026-12-01',['sonno','lettura']);
  let r=R.changeSlot(1,'lingua');assert.ok(r.ok);assert.strictEqual(r.costo,0);assert.strictEqual(R.lifetime(),0);
  r=R.changeSlot(1,'studio');assert.strictEqual(r.costo,50);assert.strictEqual(R.lifetime(),-50);
- r=R.changeSlot(0,'acqua');assert.strictEqual(r.costo,0);assert.strictEqual(R.joined().join(),'3,1')});
+ r=R.changeSlot(0,'acqua');assert.strictEqual(r.costo,0);assert.strictEqual(R.joined().join(),'3,1,0')}); // l’acqua fa parte di Corpo
 const idL=(c,j,l,r=0)=>10000+c*2000+j*20+l*4+r;
 const completa=(R,set,l,r,n)=>{for(let i=0;i<n;i++){R.creditChallenge(idL(0,0,l,r),{xp:15,cat:1,nome:'Corsa',c:0,j:0});set(R.addDays(R.today(),7))}};
 test('cinque livelli: si aprono dopo 2, 3, 4 e 6 settimane e i rami uno alla volta',()=>{const {R,set}=engine('2026-01-05');blank(R,'2026-01-05');const s=x=>JSON.stringify(x);
