@@ -1,0 +1,104 @@
+# Real Life RPG · Guida per lo sviluppo
+
+## Stato del prototipo
+
+Un gioco di miglioramento personale tra amici. Interfaccia italiana larga al massimo 390 px, tema chiaro e scuro, sprite a blocchi, comandi tattili e barra inferiore fissa. Il riferimento visivo è Blocchi-Traguardi.html. Questa esportazione conserva la versione ricevuta, inclusi i dati dimostrativi di dicembre 2026.
+
+- Oggi mostra missioni personali, XP, serie, scudi e sfide accettate. Le quattro missioni visibili non coprono l’intero budget. Il calcolo parte da una quota fissa di 24 XP per rispettare il totale iniziale di 64 su 100.
+- Sfide comprende catalogo, iscrizioni, imprese, sfide segrete e creazione personalizzata. Il catalogo iniziale ha 9 categorie, 38 discipline e 114 varianti. La base giornaliera prevista è 100 XP. Il piano competitivo vale fino a 120 XP a settimana. Imprese e bonus dei percorsi sono personali.
+- Percorsi contiene 44 rami iniziali, ognuno con quattro soglie. Il bronzo assegna 15 XP, l’argento 30, l’oro 60 e il cristallo 100. Ogni soglia rivela una sfida segreta. La registrazione manuale integra i valori compatibili delle attività collegate. Le categorie del catalogo confluiscono in sei statistiche del profilo.
+- Gruppo mostra classifica, archivio stagionale, arena e bestiario. Il boss attivo è lo Spettro glaciale. I giocatori e i chilometri mostrati sono dati dimostrativi.
+- Profilo centra Ale nella scena. Le statistiche laterali aprono i percorsi. Sono presenti trofei, calendario, inventario e Armadio con 12 categorie.
+
+## Architettura
+
+Nel file unico cerca i nomi delle funzioni. Nel pacchetto dei sorgenti il layout è in src/layout.html, lo stile in src/app.css e le definizioni SVG in src/sprites.svg.inc. La licenza del font è nel commento iniziale del CSS. I quattro WebP dei boss e il font WOFF2 sono in assets. Le sagome vengono ritagliate nel browser usando coordinate specifiche per le immagini fornite.
+
+I file in src/js sono concatenati in ordine alfabetico in un unico script classico. Condividono lo stesso ambito. Non eseguirli separatamente. Mantieni l’ordine delle inizializzazioni e i segnaposto delimitati da @@. Il progetto non richiede rete, npm o servizi esterni.
+
+| File in src/js | Responsabilità e punti di ingresso |
+|---|---|
+| 00-regole.js | REGOLE (tutti i numeri del gioco) e RPG, il motore: base, sfide, serie, livelli, cancelli, decadimento, scudi, medaglie, stagioni e pacchi. Nessun accesso al DOM |
+| 01-oggi.js | Dialoghi, missioni, calendario, dashboard(), score(), paths |
+| 02-catalogo.js | shelves, catalogue, difficoltà e tariffe |
+| 03-sfide.js | saveQ(), loadQ(), picker(), choose(), budget(), iscrizioni |
+| 04-obiettivi.js | drawGoals() e obiettivi liberi |
+| 05-percorsi.js | regions(), mapView(), syncR(), secretList(), soglie e premi |
+| 06-profilo.js | earned(), profile(), statistiche e trofei |
+| 07-stagioni.js | season(), classifiche, archivio e riferimenti ai boss |
+| 08-creazione.js | newJob(), newCat(), importQ(), checkV(), premi personalizzati |
+| 09-arena.js | scene(), selectBeast(), rendering dei boss su canvas |
+| 10-armadio.js | dress(), applyLook(), renderRack(), inventario e salvataggio |
+| 11-navigazione.js | nav(), URL con hash, avvio |
+| 12-motore-ui.js | Collega il motore all’interfaccia: paintHero(), paintDay(), registro XP, esenzioni, editor delle missioni, medaglie, pacco del mese, syncChallenges(), Impresa |
+
+## Persistenza e limiti
+
+Le chiavi locali sono realLife.challenges.2026-12-21, realLife.progression.1, realLife.forge.1 e realLife.wardrobe.v1. Il gioco usa indici di array per diverse identità. Cambiare l’ordine di categorie, sfide o oggetti richiede una migrazione dei riferimenti salvati. Non azzerare i dati durante una normale modifica.
+
+Il calendario completo, le missioni giornaliere, i saldi iniziali e lo storico inserito manualmente non hanno persistenza completa. Le date del prototipo sono fisse. La chiusura della settimana è simulata. I bonus personali aggiornano i percorsi, mentre livello generale e barra XP del personaggio sono dimostrativi. La condivisione tramite codice avviene manualmente. Non esistono backend, account o sincronizzazione fra dispositivi.
+
+## Verifica consigliata
+
+1. Controlla entrambe le palette a 360 e 390 px. Verifica che il menu fisso non copra l’ultima scheda a fine scorrimento.
+2. Tocca l’avatar, modifica un indumento, controlla il riflesso in Oggi, Profilo e Arena.
+3. In una sessione di prova porta Corsa da 3,2 a 5 km. Verifica trofeo, sfida segreta, XP personali separati dalla classifica e assenza di doppio premio dopo il ricaricamento.
+4. Crea una categoria e una sfida con premio, importala in un altro profilo browser e verifica che compaia anche in Percorsi.
+5. Apri Gruppo, controlla l’archivio e le quattro anteprime del bestiario. Verifica la console e l’avvio offline dell’HTML ricostruito.
+
+## Motore delle regole (dicembre 2026)
+
+Tutti i numeri sono in `REGOLE`, in cima a src/js/00-regole.js: cambiali lì e ricostruisci.
+
+- **Base**: fino a 8 missioni, tutte scelte dalle categorie a cui si partecipa (`REGOLE.missioniTipi`). `REGOLE.baseComune` permette di aggiungere missioni uguali per tutti, per ora è vuota. I pesi dividono sempre 100 XP. Le modifiche valgono dal giorno dopo.
+- **Penalità**: una missione mancata in un giorno feriale toglie il 25% del suo valore alla chiusura della giornata. Le giornate passate si chiudono da sole all’apertura dell’app.
+- **Weekend ed esenzioni**: niente penalità. Esenzioni con motivo scritto, 4 al mese (più quelle vinte con i pacchi).
+- **Serie**: un giorno è valido dal 50% della base. Weekend ed esenzioni non la interrompono. Moltiplicatore sui guadagni ×1,1 / ×1,25 / ×1,5 a 7 / 30 / 100 giorni, calcolato a inizio giornata.
+- **Sfide**: Facile +15/−5, Media +30/−15, Difficile +60/−30, Epica +300/−100. Una per disciplina. Al massimo 150 XP al giorno dalle sfide in classifica. Le mancate tolgono XP alla chiusura della settimana. Le personali non entrano in classifica e non hanno penalità.
+- **Livelli**: il salto dal livello L al successivo costa 20 × L^1,5 XP. Ranghi ogni 10 livelli. Ogni categoria ha un livello suo (10 × L^1,5).
+- **Cancelli**: il livello 20 richiede l’Impresa Mezza maratona. Altri cancelli si aggiungono in `REGOLE.cancelli` e `REGOLE.imprese`.
+- **Decadimento**: dal 4º giorno feriale consecutivo senza missioni, −5% del salto di livello al giorno, mai sotto l’inizio del rango. Non tocca la classifica.
+- **Medaglie**: gradi I–V a 7, 30, 100, 180, 365 giorni completati per ogni missione, con XP personali.
+- **Stagione e pacchi**: la classifica somma gli XP del mese (base, sfide, Imprese, penalità). Il pacco dipende dalla percentuale della base nei giorni feriali: Comune 50%, Raro 65%, Epico 80%, Leggendario 90%, Mitico 97%. I premi arrivano alla fine del mese.
+- **Scudi**: annullano una penalità dal Registro XP.
+
+Il registro XP è una lista di movimenti con chiave univoca (`base:data:missione`, `sfida:settimana:id`, …): nessun premio può essere accreditato due volte. Lo stato del motore è salvato nella chiave locale `realLife.motore.1`. Per il gruppo condiviso basterà sostituire `RPG.load()` e `RPG.save()` con lettura e scrittura su database.
+
+Alla prima apertura il motore crea uno storico dimostrativo del mese per Ale. Luca e Nico in classifica sono ancora dati di esempio.
+
+Test del motore: `node tests/motore.test.js` (Node 16 o successivo).
+
+## Oggetti dell’Armadio con effetti
+
+Gli oggetti sono in `REGOLE.oggetti` (chiave `slot:variante` dell’Armadio). Ognuno ha nome, rarità, effetto e condizione di sblocco.
+
+- **Rarità e forza**: Comune +3%, Raro +7%, Epico +12%, Leggendario +20% (o +8% su tutte le categorie). Le riduzioni delle penalità vanno dal 10% al 25%.
+- **Tipi di effetto**: `xp` (missioni e sfide di una categoria), `sfide` (solo sfide), `penalita` (riduce le penalità), `traguardi` (XP delle medaglie). `cat: null` vale per tutte le categorie.
+- **Tetti**: al massimo +30% su un singolo guadagno e −50% su una penalità, qualunque combinazione si indossi.
+- **Quando valgono**: sui guadagni registrati mentre l’oggetto è indossato. Cambiare oggetti non ricalcola il passato.
+- **Sblocco**: serie, livello generale, livello di categoria, medaglie di una categoria, Imprese, pacchi mensili, boss del gruppo, premi delle sfide create. Il motore controlla le condizioni dopo ogni azione e avvisa quando un oggetto si sblocca.
+- Le varianti di base (la prima di ogni slot) non hanno effetti e restano sempre disponibili.
+
+## Sfide, Oggi e Percorsi collegati
+
+- **Partecipare a una categoria** (Sfide → categoria → riquadro «Partecipa») vuol dire avere almeno una sua missione quotidiana nella base. Solo così ci si può iscrivere alle sfide di quella categoria. Il traguardo ({v} in `missioniTipi`) sale ogni 5 livelli della categoria: per esempio Lettura 10 → 15 → 20 → 30 → 45 minuti.
+- **La mia base** (in Oggi) mostra gli 8 spazi. Ogni spazio si cambia o si rimuove gratis una volta per stagione, poi costa 50 XP (`REGOLE.costoCambio`). Le aggiunte negli spazi liberi sono gratuite.
+- **Rami**: ogni disciplina del catalogo ha tre rami (`REGOLE.rami`). Il Ramo I è il catalogo normale; il Ramo II si apre con 3 sfide completate della disciplina, il Ramo III con 8. Ogni ramo aperto mostra sfide esclusive (in `02-catalogo.js`, campo `ramo`) visibili solo a chi l’ha aperto. Quando si apre un ramo compare un avviso con i collegamenti a Sfide e Percorsi.
+- In Percorsi ogni disciplina mostra il suo ramo attuale e il riquadro «Rami di …» con le sfide esclusive aperte.
+
+Lo stato del motore è alla versione 3: i salvataggi delle versioni precedenti ripartono dalla partita dimostrativa. Prima della messa online si toglie la partita dimostrativa (`seedDemo()` e i saldi in `fresh()`), così ognuno parte da zero.
+
+## Gioco online (Firebase)
+
+src/js/13-online.js collega il gioco a Firebase. Con `FIREBASE_CONFIG = null` il gioco resta locale con la partita dimostrativa; incollando la configurazione del progetto Firebase diventa online.
+
+- **Accesso**: email e password (Firebase Authentication). Al primo accesso si sceglie il nome e il codice del gruppo, e si parte da zero.
+- **Dati**: un documento per giocatore in `giocatori/{uid}` con nome, gruppo, riepilogo (livello, XP della stagione, aspetto) e tutti i salvataggi locali del gioco. Ogni modifica viene salvata online dopo 2-3 secondi. Su un altro dispositivo, dopo l’accesso, si scaricano i dati più recenti.
+- **Gruppo**: classifica e boss del mese si aggiornano in tempo reale con i giocatori che hanno lo stesso codice gruppo. Il boss si batte quando gli XP di stagione del gruppo arrivano a 2.000 per giocatore (`REGOLE.boss`) e regala uno scudo a testa.
+- **Regole di sicurezza**: firestore.rules (da incollare in Firestore → Regole). Ognuno scrive solo i propri dati e legge solo quelli del proprio gruppo. Il codice del gruppo funziona come una password: sceglietelo non indovinabile.
+
+## Pubblicazione e app installabile
+
+`build.py` crea anche **dist/sito/**: index.html più manifest.webmanifest, sw.js e le icone (sorgenti in web/). È la cartella da caricare su GitHub Pages (o su un altro hosting statico). Sul telefono il gioco si installa come app: Android/Chrome → menu ⋮ → Installa app; iPhone/Safari → Condividi → Aggiungi alla schermata Home. Il service worker prova sempre prima la versione online, quindi gli aggiornamenti arrivano subito.
+
+Dopo aver cambiato indirizzo del sito, aggiungere il nuovo dominio in Firebase → Authentication → Impostazioni → Domini autorizzati.

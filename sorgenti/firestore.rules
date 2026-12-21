@@ -1,0 +1,21 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function myGroup() {
+      return get(/databases/$(database)/documents/giocatori/$(request.auth.uid)).data.gruppo;
+    }
+    // Ognuno scrive solo il proprio documento e legge quelli del proprio gruppo.
+    match /giocatori/{uid} {
+      allow read: if signedIn() && (request.auth.uid == uid
+        || (exists(/databases/$(database)/documents/giocatori/$(request.auth.uid))
+            && resource.data.gruppo == myGroup()));
+      allow create, update: if signedIn() && request.auth.uid == uid
+        && request.resource.data.gruppo is string
+        && request.resource.data.gruppo.size() >= 6
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() <= 20;
+      allow delete: if signedIn() && request.auth.uid == uid;
+    }
+  }
+}
