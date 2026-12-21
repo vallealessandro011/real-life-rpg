@@ -36,7 +36,7 @@ I file in src/js sono concatenati in ordine alfabetico in un unico script classi
 
 Le chiavi locali sono realLife.challenges.2026-12-21, realLife.progression.1, realLife.forge.1 e realLife.wardrobe.v1. Il gioco usa indici di array per diverse identità. Cambiare l’ordine di categorie, sfide o oggetti richiede una migrazione dei riferimenti salvati. Non azzerare i dati durante una normale modifica.
 
-Il calendario completo, le missioni giornaliere, i saldi iniziali e lo storico inserito manualmente non hanno persistenza completa. Le date del prototipo sono fisse. La chiusura della settimana è simulata. I bonus personali aggiornano i percorsi, mentre livello generale e barra XP del personaggio sono dimostrativi. La condivisione tramite codice avviene manualmente. Non esistono backend, account o sincronizzazione fra dispositivi.
+Il calendario completo, le missioni giornaliere, i saldi iniziali e lo storico inserito manualmente non hanno persistenza completa. Le date del prototipo sono fisse. I bonus personali aggiornano i percorsi, mentre livello generale e barra XP del personaggio sono dimostrativi. La condivisione tramite codice avviene manualmente. Non esistono backend, account o sincronizzazione fra dispositivi.
 
 ## Verifica consigliata
 
@@ -50,11 +50,11 @@ Il calendario completo, le missioni giornaliere, i saldi iniziali e lo storico i
 
 Tutti i numeri sono in `REGOLE`, in cima a src/js/00-regole.js: cambiali lì e ricostruisci.
 
-- **Base**: fino a 8 missioni, tutte scelte dalle categorie a cui si partecipa (`REGOLE.missioniTipi`). `REGOLE.baseComune` permette di aggiungere missioni uguali per tutti, per ora è vuota. I pesi dividono sempre 100 XP. Le modifiche valgono dal giorno dopo e in Oggi compaiono sotto «Da domani». Eccezione: il primo giorno di gioco, finché nessuna missione è spuntata, tutte le scelte valgono subito (`RPG.startsToday()`).
+- **Base**: fino a 8 missioni, tutte scelte dalle categorie a cui si partecipa (`REGOLE.missioniTipi`). `REGOLE.baseComune` permette di aggiungere missioni uguali per tutti, per ora è vuota. Ogni missione vale XP fissi secondo la difficoltà: facile 10, media 15, difficile 20 (`REGOLE.puntiMissione`, `diffPassi` e il campo `diff` delle missioni). 100 XP è il tetto giornaliero: raggiunto il tetto, le missioni rimaste non danno e non tolgono XP. `state.puntiDal` segna da quale giorno valgono gli XP fissi; prima i pesi dividevano 100 XP e lo storico resta calcolato così. Le modifiche valgono dal giorno dopo e in Oggi compaiono sotto «Da domani». Eccezione: il primo giorno di gioco, finché nessuna missione è spuntata, tutte le scelte valgono subito (`RPG.startsToday()`).
 - **Penalità**: una missione mancata in un giorno feriale toglie il 25% del suo valore alla chiusura della giornata. Le giornate passate si chiudono da sole all’apertura dell’app.
 - **Weekend ed esenzioni**: niente penalità. Esenzioni con motivo scritto, 4 al mese (più quelle vinte con i pacchi).
 - **Serie**: un giorno è valido dal 50% della base. Weekend ed esenzioni non la interrompono. Moltiplicatore sui guadagni ×1,1 / ×1,25 / ×1,5 a 7 / 30 / 100 giorni, calcolato a inizio giornata.
-- **Sfide**: Facile +15/−5, Media +30/−15, Difficile +60/−30, Epica +300/−100. Una per disciplina. Al massimo 150 XP al giorno dalle sfide in classifica. Le mancate tolgono XP alla chiusura della settimana. Le personali non entrano in classifica e non hanno penalità.
+- **Sfide**: Facile +15/−5, Media +30/−15, Difficile +60/−30, Epica +300/−100. Una per disciplina. Al massimo 150 XP al giorno dalle sfide in classifica. La settimana si chiude da sola domenica a mezzanotte (`rollWeek()` in 03-sfide.js): le mancate tolgono XP, i progressi passano ai Percorsi e le iscrizioni si azzerano. Chi si iscrive con meno di metà settimana davanti vede un avviso rosso (`lateQ()`). Le personali non entrano in classifica e non hanno penalità.
 - **Livelli**: il salto dal livello L al successivo costa 20 × L^1,5 XP. Ranghi ogni 10 livelli. Ogni categoria ha un livello suo (10 × L^1,5).
 - **Cancelli**: il livello 20 richiede l’Impresa Mezza maratona. Altri cancelli si aggiungono in `REGOLE.cancelli` e `REGOLE.imprese`.
 - **Decadimento**: dal 4º giorno feriale consecutivo senza missioni, −5% del salto di livello al giorno, mai sotto l’inizio del rango. Non tocca la classifica.

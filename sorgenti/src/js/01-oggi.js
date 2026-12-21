@@ -88,7 +88,7 @@ function dashboard(){
  one('#empty').textContent=!tasks.length?'Non hai ancora missioni: vai in Sfide, apri una categoria e premi Partecipa.':filter==='done'?'Nessuna missione completata.':'Hai completato le missioni in elenco.';
  const live=enrolled.filter(id=>!doneQ(id)&&!settled);
  const hiddenRuns=recentR().filter(o=>o.state===1);one('.summary h3').textContent=live.length||hiddenRuns.length?'Sfide in corso':settled?'Settimana chiusa':enrolled.length?'Sfide completate':'Scegli una sfida';
- one('#quick').innerHTML=live.map(id=>{
+ one('#quick').innerHTML=(lastWeek&&!enrolled.length?'<p class="fine">'+lastWeekTxt()+'</p>':'')+live.map(id=>{
  const q=Q(id),s=shelves[q.c];
  return '<a class="mini" href="#sfide/'+id+'">'+icon(s[1])+'<span><strong>'+subject(q)+'</strong><div class="track" style="--v:'+(valueQ(id)/q.qty*100)+'%;--fill:'+s[3]+'"></div></span><small>'+formatQ(id)+'</small></a>'
  }).join('')+hiddenRuns.map(({r,i})=>'<a class="mini" href="#sfide/segrete">'+icon('chest')+'<span><strong>'+prizeR(r,i)+'</strong><small>Sfida segreta</small></span><b class="xp">+'+bonus[i]+' XP</b></a>').join('');

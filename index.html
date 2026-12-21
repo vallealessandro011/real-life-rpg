@@ -554,7 +554,9 @@ body.gated>*:not(#onlineGate):not(dialog){display:none!important}
    (RPG.state) che in futuro si potrà sincronizzare con un database condiviso
    sostituendo solo RPG.load() e RPG.save(). */
 const REGOLE={
- baseGiornaliera:100,          // XP massimi della base, uguali per tutti
+ baseGiornaliera:100,          // tetto giornaliero di XP della base, uguale per tutti
+ puntiMissione:[10,15,20],     // XP di una missione facile, media, difficile
+ diffPassi:[0,0,1,1,2],        // difficoltà dei 5 traguardi, se la missione non indica la sua (campo diff)
  penalitaMissione:0.25,        // una missione mancata toglie il 25% del suo valore
  giorniRiposo:[0,6],           // domenica e sabato: si guadagna e basta
  difficolta:[                  // sfide di categoria
@@ -588,9 +590,9 @@ const REGOLE={
  baseComune:[],               // missioni uguali per tutti: per ora nessuna
  livelliPasso:5,              // il traguardo sale ogni 5 livelli della categoria
  missioniTipi:{
-  sonno:{nome:'Sonno regolare',peso:3,cat:4,icona:'bed',scaffale:3,cal:2},
-  acqua:{nome:'2 litri d’acqua',peso:1,cat:4,icona:'bottle',scaffale:3},
-  risveglio:{nome:'Niente telefono nella prima mezz’ora',peso:2,cat:3,icona:'sun',scaffale:5},
+  sonno:{nome:'Sonno regolare',diff:2,peso:3,cat:4,icona:'bed',scaffale:3,cal:2},
+  acqua:{nome:'2 litri d’acqua',diff:0,peso:1,cat:4,icona:'bottle',scaffale:3},
+  risveglio:{nome:'Niente telefono nella prima mezz’ora',diff:1,peso:2,cat:3,icona:'sun',scaffale:5},
   allenamento:{nome:'Allenamento · {v} minuti',passi:[10,15,20,30,45],peso:2,cat:1,icona:'sword',scaffale:0},
   camminata:{nome:'Cammina · {v} passi',passi:[4000,6000,8000,10000,12000],peso:2,cat:1,icona:'boots',scaffale:0},
   stretching:{nome:'Stretching · {v} minuti',passi:[5,8,10,15,20],peso:1,cat:1,icona:'flag',scaffale:0},
@@ -600,18 +602,18 @@ const REGOLE={
   disegno:{nome:'Disegno · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'map',scaffale:2},
   scrittura:{nome:'Scrittura · {v} parole',passi:[100,200,300,500,750],peso:2,cat:5,icona:'book',scaffale:2},
   musica:{nome:'Musica · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'bell',scaffale:2},
-  skincare:{nome:'Skincare mattina e sera',peso:1,cat:4,icona:'bottle',scaffale:3},
+  skincare:{nome:'Skincare mattina e sera',diff:0,peso:1,cat:4,icona:'bottle',scaffale:3},
   meditazione:{nome:'Meditazione · {v} minuti',passi:[5,8,10,15,20],peso:2,cat:4,icona:'moon',scaffale:3},
   diario:{nome:'Diario · {v} righe',passi:[3,5,8,10,15],peso:1,cat:4,icona:'book',scaffale:3},
   aperto:{nome:'All’aperto · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:2,icona:'map',scaffale:4},
-  nuovo:{nome:'Un posto o una strada nuova',peso:2,cat:2,icona:'flag',scaffale:4},
-  sigarette:{nome:'Massimo {v} sigarette',zero:'Zero sigarette',passi:[8,6,4,2,0],peso:3,cat:3,icona:'shield',scaffale:5,cal:0},
+  nuovo:{nome:'Un posto o una strada nuova',diff:1,peso:2,cat:2,icona:'flag',scaffale:4},
+  sigarette:{nome:'Massimo {v} sigarette',zero:'Zero sigarette',passi:[8,6,4,2,0],diff:[1,1,2,2,2],peso:3,cat:3,icona:'shield',scaffale:5,cal:0},
   social:{nome:'Social sotto i {v} minuti',passi:[90,60,45,30,20],peso:2,cat:3,icona:'fire',scaffale:5},
-  notte:{nome:'Niente schermi dopo le 23',peso:2,cat:3,icona:'moon',scaffale:5},
-  amici:{nome:'Scrivi o chiama un amico',peso:1,cat:4,icona:'group',scaffale:6},
+  notte:{nome:'Niente schermi dopo le 23',diff:1,peso:2,cat:3,icona:'moon',scaffale:5},
+  amici:{nome:'Scrivi o chiama un amico',diff:0,peso:1,cat:4,icona:'group',scaffale:6},
   presenza:{nome:'Tempo con qualcuno senza telefono · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:4,icona:'face',scaffale:6},
   riordino:{nome:'Riordino · {v} minuti',passi:[10,10,15,20,30],peso:1,cat:4,icona:'block',scaffale:7},
-  cucina:{nome:'Cucina un pasto',peso:2,cat:4,icona:'chest',scaffale:7},
+  cucina:{nome:'Cucina un pasto',diff:1,peso:2,cat:4,icona:'chest',scaffale:7},
   progetto:{nome:'Lavora al tuo progetto · {v} minuti',passi:[20,30,45,60,90],peso:2,cat:0,icona:'gem',scaffale:8}
  },
  // ---- boss del mese: obiettivo comune del gruppo in XP di stagione ----
@@ -682,7 +684,8 @@ const RPG=(()=>{
  const rankOf=L=>REGOLE.ranghi[Math.min(10,Math.floor(L/10))];
 
  // ---------- missioni della base ----------
- // I pesi (1 facile, 2 media, 3 difficile) dividono i 100 XP in proporzione.
+ // Fino al giorno prima di state.puntiDal i pesi (1, 2, 3) dividevano i 100 XP in proporzione.
+ // Da quel giorno ogni missione vale XP fissi secondo la difficoltà (REGOLE.puntiMissione), con il tetto a 100.
  function points(missions){
   const tot=missions.reduce((a,m)=>a+m.peso,0)||1;
   const raw=missions.map(m=>m.peso*REGOLE.baseGiornaliera/tot);
@@ -700,13 +703,18 @@ const RPG=(()=>{
   if(!m.tipo)return m;
   const def=REGOLE.missioniTipi[m.tipo];if(!def)return null;
   const v=stepOf(def),nome=v===0&&def.zero?def.zero:def.nome.replace('{v}',v===null?'':Number(v).toLocaleString('it-IT'));
+  const diff=def.passi?(def.diff||REGOLE.diffPassi)[def.passi.indexOf(v)]:def.diff;
   const next=def.passi?def.passi.find((x,i)=>i>def.passi.indexOf(v)&&x!==v):undefined;
-  return {id:m.tipo,tipo:m.tipo,slot:m.slot,nome,peso:def.peso,cat:def.cat,icona:def.icona,cal:def.cal,scaffale:def.scaffale,valore:v,prossimo:next}
+  return {id:m.tipo,tipo:m.tipo,slot:m.slot,nome,peso:def.peso,diff,cat:def.cat,icona:def.icona,cal:def.cal,scaffale:def.scaffale,valore:v,prossimo:next}
  }
  function versionFor(date){return state.versioniMissioni.filter(x=>x.dal<=date).sort((a,b)=>a.dal<b.dal?1:-1)[0]||state.versioniMissioni[0]}
  function missionsFor(date){ // le modifiche valgono dal giorno indicato
-  return points(versionFor(date).missioni.map(expand).filter(Boolean))
+  const list=versionFor(date).missioni.map(expand).filter(Boolean);
+  if(!fixedPoints(date))return points(list);
+  const fatte=state.giorni[date]?.fatte||{}; // una missione spuntata conserva gli XP che valeva in quel momento
+  return list.map(m=>({...m,punti:typeof fatte[m.id]==='number'?fatte[m.id]:REGOLE.puntiMissione[m.diff??m.peso-1]}))
  }
+ const fixedPoints=date=>!!state.puntiDal&&date>=state.puntiDal;
  const penaltyOf=m=>Math.max(1,Math.round(m.punti*REGOLE.penalitaMissione));
 
  // ---------- oggetti equipaggiati ----------
@@ -739,7 +747,7 @@ const RPG=(()=>{
  const log=date=>state.giorni[date]??={fatte:{},esenzione:null,chiusa:false};
  function rawBase(date){ // punti della base senza moltiplicatore
   const g=state.giorni[date];if(!g)return 0;
-  return missionsFor(date).reduce((a,m)=>a+(g.fatte[m.id]?m.punti:0),0)
+  return Math.min(REGOLE.baseGiornaliera,missionsFor(date).reduce((a,m)=>a+(g.fatte[m.id]?m.punti:0),0))
  }
  function dayKind(date){ // valido, neutro (weekend o esenzione), mancato
   const g=state.giorni[date];
@@ -764,13 +772,26 @@ const RPG=(()=>{
  const multFor=n=>(REGOLE.serie.find(s=>n>=s.giorni)||{molt:1}).molt;
  const multOn=date=>multFor(streakUntil(addDays(date,-1))); // serie a inizio giornata
 
+ function capBase(date){ // il tetto di 100 XP si applica nell'ordine in cui le missioni sono state spuntate
+  let room=REGOLE.baseGiornaliera;
+  for(const [id,punti] of Object.entries(state.giorni[date].fatte)){
+   const m=state.registro.find(x=>x.chiave==='base:'+date+':'+id);if(!m||m.punti===undefined)continue;
+   const punt=Math.min(punti,room);room-=punt;
+   if(punt!==m.punti){m.punti=punt;m.importo=Math.round(punt*m.fattore)}
+  }
+ }
  function toggle(missionId,done,date=clock()){
   const g=log(date);
   if(g.chiusa)return {ok:false,motivo:'Giornata già chiusa'};
   const m=missionsFor(date).find(x=>x.id===missionId);if(!m)return {ok:false};
   const key='base:'+date+':'+m.id;
-  if(done){g.fatte[m.id]=true;const r=gain(m.punti,multOn(date),['xp'],m.cat);add(key,{data:date,importo:r.amount,tipo:'base',cat:m.cat,nota:m.nome+r.nota})}
-  else{delete g.fatte[m.id];remove(key)}
+  const fissi=fixedPoints(date);
+  if(done){
+   g.fatte[m.id]??=fissi?m.punti:true;
+   const k=multOn(date),r=gain(m.punti,k,['xp'],m.cat);
+   if(add(key,{data:date,importo:r.amount,tipo:'base',cat:m.cat,nota:m.nome+r.nota})&&fissi)Object.assign(state.registro.at(-1),{punti:m.punti,fattore:k*(1+bonus(['xp'],m.cat))})
+  }else{delete g.fatte[m.id];remove(key)}
+  if(fissi)capBase(date);
   checkMedals(date);checkItems(date);save();return {ok:true}
  }
  function exempt(motivo,date=clock()){
@@ -785,7 +806,7 @@ const RPG=(()=>{
 
  function closeDay(date){ // penalità per le missioni mancate e decadimento
   const g=log(date);if(g.chiusa)return;
-  if(!isRest(date)&&!g.esenzione){
+  if(!isRest(date)&&!g.esenzione&&rawBase(date)<REGOLE.baseGiornaliera){ // al tetto le missioni non fatte non costano nulla
    for(const m of missionsFor(date))if(!g.fatte[m.id]){const r=loss(penaltyOf(m),m.cat);add('malus:'+date+':'+m.id,{data:date,importo:-r.amount,tipo:'penalita',cat:m.cat,nota:m.nome+' mancata'+r.nota})}
   }
   // decadimento: conta i giorni feriali consecutivi senza nessuna missione
@@ -983,7 +1004,10 @@ const RPG=(()=>{
   try{state=JSON.parse(localStorage.getItem(KEY))}catch{state=null}
   if(!state||state.versione!==3){state=fresh();seedDemo()}
   state.cambi??={};state.completate??={};state.nuoviRami??=[];state.oggetti??={};state.equip??=[0,0,1,0,0,0,0,0,0,0,0,0];state.nuoviOggetti??=[];
-  alignFirstDay();catchUp();checkItems();state.nuoviOggetti=[];save();return state
+  alignFirstDay();
+  // passaggio agli XP fissi: da oggi, o da domani se oggi c'è già qualcosa di spuntato. I giorni passati non cambiano
+  state.puntiDal??=Object.keys(state.giorni[clock()]?.fatte||{}).length?addDays(clock(),1):clock();
+  catchUp();checkItems();state.nuoviOggetti=[];save();return state
  }
  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
  function setMissions(missioni,dal=addDays(clock(),1)){ // valgono da domani: niente trucchi a metà giornata
@@ -1049,7 +1073,7 @@ const RPG=(()=>{
  function newGame(nome){ // partita vera: si parte da zero, senza dati dimostrativi
   const t=clock();
   state={...fresh(),giocatore:nome,inizio:t,saldoIniziale:0,saldiCategorie:[0,0,0,0,0,0],versioniMissioni:[{dal:t,missioni:[]}],
-   inventario:{scudi:0,esenzioniExtra:0,titoli:[],trofei:[]},equip:[0,0,0,0,0,0,0,0,0,0,0,0],completate:{}};
+   inventario:{scudi:0,esenzioniExtra:0,titoli:[],trofei:[]},equip:[0,0,0,0,0,0,0,0,0,0,0,0],completate:{},puntiDal:t};
   save();return state
  }
  function claimBoss(mese=month(clock())){ // premio del boss, una volta per stagione
@@ -1156,7 +1180,7 @@ function dashboard(){
  one('#empty').textContent=!tasks.length?'Non hai ancora missioni: vai in Sfide, apri una categoria e premi Partecipa.':filter==='done'?'Nessuna missione completata.':'Hai completato le missioni in elenco.';
  const live=enrolled.filter(id=>!doneQ(id)&&!settled);
  const hiddenRuns=recentR().filter(o=>o.state===1);one('.summary h3').textContent=live.length||hiddenRuns.length?'Sfide in corso':settled?'Settimana chiusa':enrolled.length?'Sfide completate':'Scegli una sfida';
- one('#quick').innerHTML=live.map(id=>{
+ one('#quick').innerHTML=(lastWeek&&!enrolled.length?'<p class="fine">'+lastWeekTxt()+'</p>':'')+live.map(id=>{
  const q=Q(id),s=shelves[q.c];
  return '<a class="mini" href="#sfide/'+id+'">'+icon(s[1])+'<span><strong>'+subject(q)+'</strong><div class="track" style="--v:'+(valueQ(id)/q.qty*100)+'%;--fill:'+s[3]+'"></div></span><small>'+formatQ(id)+'</small></a>'
  }).join('')+hiddenRuns.map(({r,i})=>'<a class="mini" href="#sfide/segrete">'+icon('chest')+'<span><strong>'+prizeR(r,i)+'</strong><small>Sfida segreta</small></span><b class="xp">+'+bonus[i]+' XP</b></a>').join('');
@@ -1238,19 +1262,49 @@ shelves.forEach((s,c)=>s[4].forEach(([label,desc,unit,...goals],j)=>{
   [3,2,sp[2]||desc+' · maestria',days?7:round5(top*2.5)]]
  .forEach(([ramo,d,name,qty])=>catalogue.push({id:catalogue.length,c,j,d,name,qty,unit,ramo}))
 }));
-let fixedQ=false,enrolled=[0,1],recordsQ={},settled=false,tabQ=0,shelf=-1,discipline=-1,grade=-1,term='';
+let fixedQ=false,enrolled=[0,1],recordsQ={},settled=false,tabQ=0,shelf=-1,discipline=-1,grade=-1,term='',weekQ=RPG.weekKey(RPG.today()),lastWeek=null;
 const ledger='realLife.challenges.2026-12-21';
 function saveQ(){
- try{localStorage.setItem(ledger,JSON.stringify({fixedQ,enrolled,recordsQ,settled,progress}))}catch{}
+ try{localStorage.setItem(ledger,JSON.stringify({fixedQ,enrolled,recordsQ,settled,progress,settimana:weekQ,esito:lastWeek}))}catch{}
  if(typeof syncChallenges==='function')syncChallenges()
 }
 function loadQ(){
  try{
  const v=JSON.parse(localStorage.getItem(ledger));
  if(!v||!Array.isArray(v.enrolled)||!v.enrolled.every(id=>Number.isInteger(id)&&catalogue[id]))return;
- fixedQ=!!v.fixedQ;enrolled=v.enrolled;recordsQ=v.recordsQ;settled=v.settled;
+ fixedQ=!!v.fixedQ;enrolled=v.enrolled;recordsQ=v.recordsQ;settled=v.settled;lastWeek=v.esito||null;
+ // i salvataggi più vecchi non dicono la settimana: si ricava dall'ultima modifica
+ const ts=Number(localStorage.getItem('realLife.cloud.ts'));
+ weekQ=v.settimana||RPG.weekKey(ts?RPG.iso(new Date(ts)):RPG.today());
  v.progress.forEach((x,i)=>{progress[i]=x;refresh(i)})
  }catch{}
+}
+function rollWeek(){ // domenica a mezzanotte: penalità per le sfide mancate, poi si riparte senza iscrizioni
+ const now=RPG.weekKey(RPG.today());if(weekQ>=now)return false;
+ const end=RPG.addDays(weekQ,6),missed=enrolled.filter(id=>!doneQ(id));
+ if(enrolled.length){
+  const prima=RPG.lifetime();
+  if(!settled)missed.filter(id=>!Q(id).personal).forEach(id=>{const q=Q(id);RPG.failChallenge(id,{pen:penQ(q),cat:shelves[q.c][2],nome:subject(q)+' · '+typeQ(q)},end)});
+  lastWeek={fatte:enrolled.length-missed.length,mancate:missed.length,xp:RPG.lifetime()-prima}
+ }else lastWeek=null;
+ // i progressi della settimana restano nei Percorsi anche dopo l'azzeramento
+ for(const r of allR())if(!(r.cal?.startsWith('cal')&&r.unit==='giorni')){const x=automatic(r);if(x)info(r).extra=Math.round((info(r).extra+x)*100)/100}
+ saveMap();
+ enrolled=[];recordsQ={};fixedQ=settled=false;weekQ=now;progress.forEach((_,i)=>{progress[i]=0;refresh(i)});
+ saveQ();return true
+}
+function lastWeekTxt(){
+ if(!lastWeek)return '';
+ const n=(x,a,b)=>x+' '+(x===1?a:b);
+ return 'Settimana scorsa: '+n(lastWeek.fatte,'sfida completata','sfide completate')+', '+n(lastWeek.mancate,'mancata','mancate')+(lastWeek.xp<0?' ('+String(lastWeek.xp).replace('-','−')+' XP)':'')+'. Scegli le sfide di questa settimana.'
+}
+const weekDays=['Lunedì','Martedì','Mercoledì','Giovedì','Venerdì','Sabato','Domenica'];
+function lateQ(q){ // avviso quando per completare la sfida resta meno di metà settimana
+ const oggi=(new Date(RPG.today()+'T12:00').getDay()+6)%7,fine=q.custom?weekDays.indexOf(q.custom.day):6,left=fine-oggi+1;
+ if(left>3)return '';
+ const tempo=left<1?'il termine di '+q.custom.day.toLowerCase()+' è già passato':left===1?'questo è l’ultimo giorno':'mancano solo '+left+' giorni, oggi compreso';
+ const troppi=left>0&&q.unit==='giorni'&&q.qty>left?' Questa sfida chiede '+q.qty+' giorni: non fai più in tempo a completarla.':'';
+ return 'Attenzione: '+tempo+'. Le sfide si chiudono ogni domenica a mezzanotte e lunedì si riparte.'+troppi+(q.personal?'':' Se non la completi perdi '+penQ(q)+' XP.')
 }
 const Q=id=>catalogue[id],used=()=>enrolled.reduce((t,id)=>t+costQ(Q(id)),0),valueQ=id=>id<2?progress[id]:Number(recordsQ[id])||0,doneQ=id=>valueQ(id)>=Q(id).qty;
 const netQ=id=>doneQ(id)?priceQ(Q(id)):settled?-penQ(Q(id)):0;
@@ -1266,12 +1320,12 @@ function eligibility(q){
  return ''
 }
 function rulesQ(){
- show('cup','Regole delle sfide','La base vale fino a 100 XP al giorno per tutti. Le sfide si scelgono liberamente, una per disciplina: completate danno XP, mancate tolgono XP alla chiusura della settimana. Dalle sfide si accreditano al massimo '+REGOLE.tettoSfideGiorno+' XP al giorno. La serie di giorni consecutivi moltiplica i guadagni (×1,1 dopo 7 giorni, ×1,25 dopo 30, ×1,5 dopo 100). Dopo il primo aggiornamento puoi ancora aggiungere sfide, ma non sostituirle.');
+ show('cup','Regole delle sfide','La base vale fino a 100 XP al giorno per tutti. Le sfide si scelgono liberamente, una per disciplina: completate danno XP, mancate tolgono XP. La settimana si chiude da sola ogni domenica a mezzanotte e lunedì si scelgono sfide nuove. Dalle sfide si accreditano al massimo '+REGOLE.tettoSfideGiorno+' XP al giorno. La serie di giorni consecutivi moltiplica i guadagni (×1,1 dopo 7 giorni, ×1,25 dopo 30, ×1,5 dopo 100). Dopo il primo aggiornamento puoi ancora aggiungere sfide, ma non sostituirle.');
  one('dialog p').insertAdjacentHTML('afterend','<div class="ruleTable">'+tiers.map((t,i)=>'<div class="row"><b>'+t+'</b><span>+'+rates[i]+' / −'+losses[i]+' XP</span></div>').join('')+'<div class="row"><b>Epica</b><span>+300 / −100 XP</span></div></div><p class="fine">Le difficoltà stimano tempo, costanza e complessità. Le Imprese valgono come sfide epiche e sbloccano i cancelli di livello. Le sfide segnate come personali danno XP solo al tuo percorso e non entrano in classifica. Nel weekend la base non dà penalità.</p>')
 }
 function budget(){
  const cap=REGOLE.tettoSfideGiorno,day=RPG.state.registro.filter(m=>m.tipo==='sfida'&&m.data===RPG.today()&&m.stagione&&m.importo>0).reduce((a,m)=>a+m.importo,0);
- one('#budget').innerHTML='<div class="row"><h3>'+(settled?'Settimana chiusa':'Sfide di oggi')+'</h3><button class="textLink" id="rulesQ">Regole ›</button></div><div class="barQ">'+Array.from({length:10},(_,i)=>'<i class="'+((i+1)*15<=day?'filled':'')+'" style="--percent:'+Math.min(100,Math.max(0,(day-i*15)/15*100))+'%"></i>').join('')+'</div><div class="row"><small>'+day+' / '+cap+' XP accreditati oggi</small><span class="xp">'+(settled?gainedQ()+' XP netti':enrolled.length+' sfide attive')+'</span></div>';
+ one('#budget').innerHTML='<div class="row"><h3>'+(settled?'Settimana chiusa':'Sfide della settimana')+'</h3><button class="textLink" id="rulesQ">Regole ›</button></div><div class="barQ">'+Array.from({length:10},(_,i)=>'<i class="'+((i+1)*15<=day?'filled':'')+'" style="--percent:'+Math.min(100,Math.max(0,(day-i*15)/15*100))+'%"></i>').join('')+'</div><div class="row"><small>'+day+' / '+cap+' XP accreditati oggi</small><span class="xp">'+(settled?gainedQ()+' XP netti':enrolled.length+' sfide attive')+'</span></div>';
  one('#rulesQ').onclick=rulesQ;
  if(tabQ===1&&!settled)one('#budget').insertAdjacentHTML('beforeend','<p class="fine note">'+(fixedQ?'Scelte confermate. Puoi aggiungere altre sfide, ma non sostituire quelle scelte.':'Al primo aggiornamento dei progressi le sfide scelte diventano definitive.')+'</p>')
 }
@@ -1306,7 +1360,8 @@ function wireQ(box){
  const id=+b.dataset.q,q=Q(id),s=shelves[q.c];
  if(enrolled.includes(id)){if(tabQ===0){choose(1);focusQ(id)}else updateQ(q);return}
  const issue=eligibility(q);
- show(s[1],subject(q)+' · '+typeQ(q),goalQ(q)+'. Entro '+(q.custom?.day||'domenica')+'. Premio +'+priceQ(q)+' XP, penalità −'+penQ(q)+' XP. Percorso '+paths[s[2]][0]+'. '+issue,issue?(RPG.joined().includes(q.c)?[['Gestisci le mie sfide',()=>choose(1)]]:[['Partecipa a '+s[0],()=>{shelf=q.c;discipline=-1;grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;choose(0);one('.joinQ')?.scrollIntoView({block:'center'})}]]):[['Partecipa · +'+priceQ(q)+' XP',()=>{enrolled.push(id);saveQ();choose(1);focusQ(id)}]])
+ show(s[1],subject(q)+' · '+typeQ(q),goalQ(q)+'. Entro '+(q.custom?.day||'domenica')+'. Premio +'+priceQ(q)+' XP, penalità −'+penQ(q)+' XP. Percorso '+paths[s[2]][0]+'. '+issue,issue?(RPG.joined().includes(q.c)?[['Gestisci le mie sfide',()=>choose(1)]]:[['Partecipa a '+s[0],()=>{shelf=q.c;discipline=-1;grade=-1;term='';one('#findQ').value='';one('#difficulty').value=-1;choose(0);one('.joinQ')?.scrollIntoView({block:'center'})}]]):[['Partecipa · +'+priceQ(q)+' XP',()=>{enrolled.push(id);saveQ();choose(1);focusQ(id)}]]);
+ const late=issue?'':lateQ(q);if(late)one('dialog p').insertAdjacentHTML('afterend','<p class="warnQ" role="alert">'+late+'</p>')
  })
 }
 function focusQ(id){const c=id<2?cs[id]:one('#mine [data-q="'+id+'"]')?.closest('article');c?.scrollIntoView({block:'center'})}
@@ -1333,16 +1388,8 @@ function choose(j){
  if(j===1){
  one('#mine').innerHTML=enrolled.filter(id=>id>=2).map(id=>cardQ(Q(id),true)).join('');
  wireQ(one('#mine'));
- one('#recap').innerHTML='<p class="fine note">'+enrolled.filter(doneQ).length+' di '+enrolled.length+' completate · '+gainedQ()+' XP in classifica</p><button class="key full" id="moreQ">Esplora il catalogo</button>'+(!settled&&enrolled.length?'<button class="textLink" id="finishQ">Chiudi la settimana ›</button>':'');
- if(settled){
- one('#recap').insertAdjacentHTML('beforeend','<button class="textLink" id="resetQ">Ricomincia la simulazione</button>');
- one('#resetQ').onclick=()=>show('flag','Ripristina simulazione','Le sfide tornano ai valori di partenza. I premi nell’Armadio restano disponibili.',[['Ripristina',()=>{settled=fixedQ=false;enrolled=[0,1];progress.splice(0,2,3.2,2);recordsQ={};refresh(0);refresh(1);saveQ();choose(1)}]])
- }
+ one('#recap').innerHTML='<p class="fine note">'+enrolled.filter(doneQ).length+' di '+enrolled.length+' completate · '+gainedQ()+' XP in classifica</p><button class="key full" id="moreQ">Esplora il catalogo</button>'+'<p class="fine note">'+(settled?'Settimana già chiusa: lunedì scegli le sfide nuove.':'Le sfide si chiudono da sole domenica a mezzanotte.')+(lastWeek?' '+lastWeekTxt():'')+'</p>';
  one('#moreQ').onclick=()=>{choose(0);scrollTo(0,0)};
- if(one('#finishQ'))one('#finishQ').onclick=()=>{
- const malus=enrolled.reduce((a,id)=>a+(doneQ(id)||Q(id).personal?0:penQ(Q(id))),0);
- show('flag','Chiusura della settimana','Le sfide non completate tolgono XP: penalità −'+malus+' XP. I progressi verranno bloccati.',[['Conferma chiusura',()=>{enrolled.forEach(id=>{const q=Q(id);if(!doneQ(id)&&!q.personal)RPG.failChallenge(id,{pen:penQ(q),cat:shelves[q.c][2],nome:subject(q)+' · '+typeQ(q),personale:!!q.personal})});settled=true;saveQ();choose(1);paintHero()}]])
- }
  all('[data-drop]').forEach(b=>b.onclick=()=>replaceQ(+b.dataset.drop))
  }
  dashboard()
@@ -2022,11 +2069,12 @@ function announceItems(){ // avvisa quando si sblocca un oggetto dell'Armadio
 function paintDay(){
  const box=one('#dayTools');if(!box)return;
  const t=RPG.today(),g=RPG.state.giorni[t],ms=RPG.missionsFor(t),k=RPG.multOn(t);
- const risk=ms.filter(m=>!g?.fatte[m.id]).reduce((a,m)=>a+RPG.penaltyOf(m),0);
+ const full=RPG.rawBase(t)>=REGOLE.baseGiornaliera,risk=full?0:ms.filter(m=>!g?.fatte[m.id]).reduce((a,m)=>a+RPG.penaltyOf(m),0);
  let line;
  if(!ms.length)line='Le missioni nascono dalle categorie a cui partecipi. Le prime che scegli valgono già da oggi.';
  else if(g?.esenzione)line='Giornata esentata · '+g.esenzione+'. Nessuna penalità, la serie non si interrompe.';
  else if(RPG.isRest(t))line='Weekend: niente penalità, ogni missione fatta è XP in più.';
+ else if(full)line='Hai raggiunto il tetto di '+REGOLE.baseGiornaliera+' XP: le missioni rimaste non danno XP e non ne tolgono.';
  else line=risk?'Se a mezzanotte restano missioni da fare: −'+risk+' XP.':'Base completata: nessuna penalità oggi.';
  box.innerHTML='<p class="fine">'+line+(k>1?' Serie attiva: guadagni '+fmtK(k)+'.':'')+'</p><div class="dayKeys"><button class="key" id="exemptBtn"'+(g?.esenzione||RPG.isRest(t)?' disabled':'')+'>Esenzione · '+RPG.exemptionsLeft()+'</button><button class="key" id="missionsBtn">La mia base</button><button class="key" id="ledgerBtn">Registro XP</button></div>'+nextBaseHTML(ms);
  one('#exemptBtn').onclick=openExempt;one('#missionsBtn').onclick=openBase;one('#ledgerBtn').onclick=openLedger;
@@ -2035,7 +2083,7 @@ function paintDay(){
 function nextBaseHTML(oggi){ // missioni già scelte che partono domani, con i punti ricalcolati
  const p=RPG.plan().missioni,ids=new Set(oggi.map(m=>m.id));
  if(p.length===oggi.length&&p.every(m=>ids.has(m.id)))return '';
- return '<div class="nextBase"><h3>Da domani</h3><p class="fine">I 100 XP si dividono tra tutte le missioni della base.</p>'+p.map(m=>'<div class="baseRow">'+icon(m.icona||'flag',22)+'<span><strong>'+cleanQ(m.nome)+'</strong>'+(ids.has(m.id)?'':'<small>Nuova</small>')+'</span><b class="xp">+'+m.punti+' XP</b></div>').join('')+'</div>'
+ return '<div class="nextBase"><h3>Da domani</h3><p class="fine">Le missioni della tua base a partire da domani.</p>'+p.map(m=>'<div class="baseRow">'+icon(m.icona||'flag',22)+'<span><strong>'+cleanQ(m.nome)+'</strong>'+(ids.has(m.id)?'':'<small>Nuova</small>')+'</span><b class="xp">+'+m.punti+' XP</b></div>').join('')+'</div>'
 }
 const dalTxt=()=>RPG.startsToday()?'da oggi':'da domani';
 
@@ -2057,11 +2105,16 @@ function openLedger(){
 // ---------- base: 8 spazi tra missioni comuni e missioni delle categorie ----------
 function shelfName(c){return c===null||c===undefined?'Comune':shelves[c][0]}
 function costTxt(slot){const c=RPG.changeCost(slot);return c?'costa '+c+' XP':'gratis'}
+const diffTxt=m=>tiers[m.diff??0]+' · +'+(m.punti??REGOLE.puntiMissione[m.diff??0])+' XP';
+function baseTxt(){ // quanto si può arrivare a guadagnare e se basta per la serie
+ const tot=RPG.plan().missioni.reduce((a,m)=>a+m.punti,0),serve=REGOLE.baseGiornaliera*REGOLE.sogliaGiornoValido;
+ return 'Con la tua base arrivi a '+Math.min(tot,REGOLE.baseGiornaliera)+' XP al giorno.'+(tot<serve?' Per la serie ne servono '+serve+': aggiungi altre missioni.':'')
+}
 function openBase(){
  const p=RPG.plan();
- show('flag','La tua base','Fino a '+p.max+' missioni, scelte dalle categorie a cui partecipi: valgono sempre 100 XP in tutto. Riempire uno spazio libero è gratis. Ogni spazio si può cambiare o liberare gratis una volta a stagione, poi costa '+p.costo+' XP. Le modifiche valgono '+dalTxt()+'.');
+ show('flag','La tua base','Fino a '+p.max+' missioni, scelte dalle categorie a cui partecipi. Facile '+REGOLE.puntiMissione[0]+' XP, media '+REGOLE.puntiMissione[1]+', difficile '+REGOLE.puntiMissione[2]+', fino a '+REGOLE.baseGiornaliera+' XP al giorno. '+baseTxt()+' Riempire uno spazio libero è gratis. Ogni spazio si può cambiare o liberare gratis una volta a stagione, poi costa '+p.costo+' XP. Le modifiche valgono '+dalTxt()+'.');
  const box=document.createElement('div');box.className='baseList';
- box.innerHTML=p.missioni.map(m=>'<div class="baseRow"><span><strong></strong><small>'+shelfName(m.scaffale)+' · '+m.punti+' XP'+(m.prossimo!==undefined?' · cresce con il livello':'')+'</small></span><button class="textLink" data-swap="'+m.slot+'">Cambia</button><button class="textLink red" data-drop="'+m.slot+'"'+(p.missioni.length<2?' disabled':'')+'>Rimuovi</button></div>').join('')+
+ box.innerHTML=p.missioni.map(m=>'<div class="baseRow"><span><strong></strong><small>'+shelfName(m.scaffale)+' · '+diffTxt(m)+(m.prossimo!==undefined?' · cresce con il livello':'')+'</small></span><button class="textLink" data-swap="'+m.slot+'">Cambia</button><button class="textLink red" data-drop="'+m.slot+'"'+(p.missioni.length<2?' disabled':'')+'>Rimuovi</button></div>').join('')+
   (p.missioni.length<p.max?'<button class="key full" id="addBase">+ Aggiungi missione ('+p.missioni.length+' / '+p.max+')</button>':'<p class="fine">Base piena: cambia una missione per sceglierne un’altra.</p>');
  box.querySelectorAll('.baseRow strong').forEach((el,i)=>el.textContent=p.missioni[i].nome);
  modal.insertBefore(box,one('dialog .close'));
@@ -2072,8 +2125,7 @@ function openBase(){
 function done(r){
  modal.close();if(r.ok){if(r.dal===RPG.today())mountBase();score()}
  if(!r.ok){show('lock','Non è possibile',r.motivo);return}
- const n=RPG.plan().missioni.length;
- show('cup','Base aggiornata',(r.dal===RPG.today()?'Le modifiche sono già in Oggi.':'Le modifiche valgono da domani: le trovi in Oggi, sotto «Da domani».')+' I 100 XP si dividono tra '+(n===1?'la tua unica missione':'le tue '+n+' missioni')+'.'+(r.costo?' Cambio pagato: −'+r.costo+' XP.':''),[['Rivedi la base',openBase]]);paintHero();
+ show('cup','Base aggiornata',(r.dal===RPG.today()?'Le modifiche sono già in Oggi.':'Le modifiche valgono da domani: le trovi in Oggi, sotto «Da domani».')+' '+baseTxt()+(r.costo?' Cambio pagato: −'+r.costo+' XP.':''),[['Rivedi la base',openBase]]);paintHero();
  if(location.hash.startsWith('#sfide'))picker()
 }
 function chooseMission(title,info,pick){
@@ -2082,7 +2134,7 @@ function chooseMission(title,info,pick){
  for(const [t,d] of Object.entries(REGOLE.missioniTipi))if(!mine.has(t))(groups[d.scaffale??'c']??=[]).push(t);
  const box=document.createElement('div');box.className='baseList';
  box.innerHTML=Object.entries(groups).map(([g,ts])=>'<h3>'+shelfName(g==='c'?null:+g)+'</h3>'+ts.map(t=>'<button class="key full pickM" data-t="'+t+'"></button>').join('')).join('');
- box.querySelectorAll('.pickM').forEach(b=>{const m=RPG.preview(b.dataset.t);b.textContent=m.nome;b.onclick=()=>pick(b.dataset.t)});
+ box.querySelectorAll('.pickM').forEach(b=>{const m=RPG.preview(b.dataset.t);b.textContent=m.nome+' · +'+REGOLE.puntiMissione[m.diff]+' XP';b.onclick=()=>pick(b.dataset.t)});
  modal.insertBefore(box,one('dialog .close'))
 }
 function joinBoxHTML(c){
@@ -2090,7 +2142,7 @@ function joinBoxHTML(c){
  if(!tipi.length)return '';
  const inCat=tipi.some(t=>mine.has(t)),full=p.missioni.length>=p.max;
  return '<div class="box joinQ"><div class="row"><h3>'+(inCat?'Partecipi a ':'Partecipa a ')+shelves[c][0]+'</h3><small>'+p.missioni.length+' / '+p.max+'</small></div><p class="fine">'+(inCat?'La missione quotidiana costruisce la base della categoria e il traguardo cresce con il livello di '+paths[shelves[c][2]][0]+'. Puoi iscriverti alle sue sfide.':'Per partecipare scegli una missione quotidiana: entra in Oggi '+dalTxt()+' e da subito puoi iscriverti alle sfide di '+shelves[c][0]+'.')+'</p>'+
-  tipi.map(t=>{const m=RPG.preview(t),inB=mine.has(t);return '<div class="baseRow"><span><strong>'+cleanQ(m.nome)+'</strong><small>'+(m.prossimo!==undefined?'Prossimo traguardo: '+cleanQ(REGOLE.missioniTipi[t].nome.replace('{v}',Number(m.prossimo).toLocaleString('it-IT')))+' · ogni '+REGOLE.livelliPasso+' livelli':'Traguardo fisso')+'</small></span>'+(inB?'<b class="xp">'+(oggi.has(t)?'Nella base':'Da domani')+'</b>':'<button class="key" data-join="'+t+'">'+(full?'Sostituisci':'Partecipa')+'</button>')+'</div>'}).join('')+'</div>'
+  tipi.map(t=>{const m=RPG.preview(t),inB=mine.has(t);return '<div class="baseRow"><span><strong>'+cleanQ(m.nome)+'</strong><small>'+diffTxt(m)+' · '+(m.prossimo!==undefined?'Prossimo traguardo: '+cleanQ(REGOLE.missioniTipi[t].nome.replace('{v}',Number(m.prossimo).toLocaleString('it-IT')))+' · ogni '+REGOLE.livelliPasso+' livelli':'Traguardo fisso')+'</small></span>'+(inB?'<b class="xp">'+(oggi.has(t)?'Nella base':'Da domani')+'</b>':'<button class="key" data-join="'+t+'">'+(full?'Sostituisci':'Partecipa')+'</button>')+'</div>'}).join('')+'</div>'
 }
 function wireJoin(){
  all('[data-join]').forEach(b=>b.onclick=()=>{
@@ -2149,9 +2201,13 @@ function mountImpresa(){
 }
 
 function setupMotore(){
+ const nuova=rollWeek();
  one('.daily #empty').insertAdjacentHTML('afterend','<div id="dayTools"></div>');
  mountImpresa();syncChallenges();score();
- if(location.hash==='#gruppo')season(0);
+ if(nuova)nav();else if(location.hash==='#gruppo')season(0);
+ // app rimasta aperta oltre la mezzanotte: si ricarica per chiudere giornata e settimana
+ const newDay=()=>{if(!document.hidden&&!modal.open&&RPG.today()!==isoToday)location.reload()};
+ document.addEventListener('visibilitychange',newDay);setInterval(newDay,60000);
 }
 setupMotore();
 /* Gioco online tra amici con Firebase (Authentication email e password + Firestore).
@@ -2220,7 +2276,7 @@ function newPlayerScreen(){
   // si azzera tutto: niente dati dimostrativi nella partita vera
   onlineKeys().forEach(k=>localStorage.removeItem(k));
   RPG.newGame(nome);
-  localStorage.setItem(ledger,JSON.stringify({fixedQ:false,enrolled:[],recordsQ:{},settled:false,progress:[0,0]}));
+  localStorage.setItem(ledger,JSON.stringify({fixedQ:false,enrolled:[],recordsQ:{},settled:false,progress:[0,0],settimana:RPG.weekKey(RPG.today())}));
   localStorage.setItem(closetKey,JSON.stringify({wear:[0,0,0,0,0,0,0,0,0,0,0,0],unlock:[false,false]}));
   localStorage.setItem('realLife.cloud.uid',ONLINE.uid);
   Object.assign(ONLINE,{nome,gruppo});
@@ -2253,7 +2309,7 @@ async function startOnline(){
    location.reload();return
   }
   document.body.classList.remove('gated');one('#onlineGate')?.remove();
-  if(localTs>d.aggiornato)pushNow();
+  pushNow(); // anche a parità di data: all'apertura si chiudono giornate e settimane e la classifica va aggiornata
   RPG.state.giocatore=d.nome;paintHero();
   storeMod.onSnapshot(storeMod.query(storeMod.collection(db,'giocatori'),storeMod.where('gruppo','==',d.gruppo)),qs=>{
    const m=RPG.today().slice(0,7);

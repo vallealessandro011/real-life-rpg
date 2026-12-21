@@ -64,7 +64,7 @@ function newPlayerScreen(){
   // si azzera tutto: niente dati dimostrativi nella partita vera
   onlineKeys().forEach(k=>localStorage.removeItem(k));
   RPG.newGame(nome);
-  localStorage.setItem(ledger,JSON.stringify({fixedQ:false,enrolled:[],recordsQ:{},settled:false,progress:[0,0]}));
+  localStorage.setItem(ledger,JSON.stringify({fixedQ:false,enrolled:[],recordsQ:{},settled:false,progress:[0,0],settimana:RPG.weekKey(RPG.today())}));
   localStorage.setItem(closetKey,JSON.stringify({wear:[0,0,0,0,0,0,0,0,0,0,0,0],unlock:[false,false]}));
   localStorage.setItem('realLife.cloud.uid',ONLINE.uid);
   Object.assign(ONLINE,{nome,gruppo});
@@ -97,7 +97,7 @@ async function startOnline(){
    location.reload();return
   }
   document.body.classList.remove('gated');one('#onlineGate')?.remove();
-  if(localTs>d.aggiornato)pushNow();
+  pushNow(); // anche a parità di data: all'apertura si chiudono giornate e settimane e la classifica va aggiornata
   RPG.state.giocatore=d.nome;paintHero();
   storeMod.onSnapshot(storeMod.query(storeMod.collection(db,'giocatori'),storeMod.where('gruppo','==',d.gruppo)),qs=>{
    const m=RPG.today().slice(0,7);

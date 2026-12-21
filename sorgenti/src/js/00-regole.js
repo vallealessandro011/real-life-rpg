@@ -4,7 +4,9 @@
    (RPG.state) che in futuro si potrà sincronizzare con un database condiviso
    sostituendo solo RPG.load() e RPG.save(). */
 const REGOLE={
- baseGiornaliera:100,          // XP massimi della base, uguali per tutti
+ baseGiornaliera:100,          // tetto giornaliero di XP della base, uguale per tutti
+ puntiMissione:[10,15,20],     // XP di una missione facile, media, difficile
+ diffPassi:[0,0,1,1,2],        // difficoltà dei 5 traguardi, se la missione non indica la sua (campo diff)
  penalitaMissione:0.25,        // una missione mancata toglie il 25% del suo valore
  giorniRiposo:[0,6],           // domenica e sabato: si guadagna e basta
  difficolta:[                  // sfide di categoria
@@ -38,9 +40,9 @@ const REGOLE={
  baseComune:[],               // missioni uguali per tutti: per ora nessuna
  livelliPasso:5,              // il traguardo sale ogni 5 livelli della categoria
  missioniTipi:{
-  sonno:{nome:'Sonno regolare',peso:3,cat:4,icona:'bed',scaffale:3,cal:2},
-  acqua:{nome:'2 litri d’acqua',peso:1,cat:4,icona:'bottle',scaffale:3},
-  risveglio:{nome:'Niente telefono nella prima mezz’ora',peso:2,cat:3,icona:'sun',scaffale:5},
+  sonno:{nome:'Sonno regolare',diff:2,peso:3,cat:4,icona:'bed',scaffale:3,cal:2},
+  acqua:{nome:'2 litri d’acqua',diff:0,peso:1,cat:4,icona:'bottle',scaffale:3},
+  risveglio:{nome:'Niente telefono nella prima mezz’ora',diff:1,peso:2,cat:3,icona:'sun',scaffale:5},
   allenamento:{nome:'Allenamento · {v} minuti',passi:[10,15,20,30,45],peso:2,cat:1,icona:'sword',scaffale:0},
   camminata:{nome:'Cammina · {v} passi',passi:[4000,6000,8000,10000,12000],peso:2,cat:1,icona:'boots',scaffale:0},
   stretching:{nome:'Stretching · {v} minuti',passi:[5,8,10,15,20],peso:1,cat:1,icona:'flag',scaffale:0},
@@ -50,18 +52,18 @@ const REGOLE={
   disegno:{nome:'Disegno · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'map',scaffale:2},
   scrittura:{nome:'Scrittura · {v} parole',passi:[100,200,300,500,750],peso:2,cat:5,icona:'book',scaffale:2},
   musica:{nome:'Musica · {v} minuti',passi:[10,15,20,30,40],peso:2,cat:5,icona:'bell',scaffale:2},
-  skincare:{nome:'Skincare mattina e sera',peso:1,cat:4,icona:'bottle',scaffale:3},
+  skincare:{nome:'Skincare mattina e sera',diff:0,peso:1,cat:4,icona:'bottle',scaffale:3},
   meditazione:{nome:'Meditazione · {v} minuti',passi:[5,8,10,15,20],peso:2,cat:4,icona:'moon',scaffale:3},
   diario:{nome:'Diario · {v} righe',passi:[3,5,8,10,15],peso:1,cat:4,icona:'book',scaffale:3},
   aperto:{nome:'All’aperto · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:2,icona:'map',scaffale:4},
-  nuovo:{nome:'Un posto o una strada nuova',peso:2,cat:2,icona:'flag',scaffale:4},
-  sigarette:{nome:'Massimo {v} sigarette',zero:'Zero sigarette',passi:[8,6,4,2,0],peso:3,cat:3,icona:'shield',scaffale:5,cal:0},
+  nuovo:{nome:'Un posto o una strada nuova',diff:1,peso:2,cat:2,icona:'flag',scaffale:4},
+  sigarette:{nome:'Massimo {v} sigarette',zero:'Zero sigarette',passi:[8,6,4,2,0],diff:[1,1,2,2,2],peso:3,cat:3,icona:'shield',scaffale:5,cal:0},
   social:{nome:'Social sotto i {v} minuti',passi:[90,60,45,30,20],peso:2,cat:3,icona:'fire',scaffale:5},
-  notte:{nome:'Niente schermi dopo le 23',peso:2,cat:3,icona:'moon',scaffale:5},
-  amici:{nome:'Scrivi o chiama un amico',peso:1,cat:4,icona:'group',scaffale:6},
+  notte:{nome:'Niente schermi dopo le 23',diff:1,peso:2,cat:3,icona:'moon',scaffale:5},
+  amici:{nome:'Scrivi o chiama un amico',diff:0,peso:1,cat:4,icona:'group',scaffale:6},
   presenza:{nome:'Tempo con qualcuno senza telefono · {v} minuti',passi:[15,20,30,45,60],peso:2,cat:4,icona:'face',scaffale:6},
   riordino:{nome:'Riordino · {v} minuti',passi:[10,10,15,20,30],peso:1,cat:4,icona:'block',scaffale:7},
-  cucina:{nome:'Cucina un pasto',peso:2,cat:4,icona:'chest',scaffale:7},
+  cucina:{nome:'Cucina un pasto',diff:1,peso:2,cat:4,icona:'chest',scaffale:7},
   progetto:{nome:'Lavora al tuo progetto · {v} minuti',passi:[20,30,45,60,90],peso:2,cat:0,icona:'gem',scaffale:8}
  },
  // ---- boss del mese: obiettivo comune del gruppo in XP di stagione ----
@@ -132,7 +134,8 @@ const RPG=(()=>{
  const rankOf=L=>REGOLE.ranghi[Math.min(10,Math.floor(L/10))];
 
  // ---------- missioni della base ----------
- // I pesi (1 facile, 2 media, 3 difficile) dividono i 100 XP in proporzione.
+ // Fino al giorno prima di state.puntiDal i pesi (1, 2, 3) dividevano i 100 XP in proporzione.
+ // Da quel giorno ogni missione vale XP fissi secondo la difficoltà (REGOLE.puntiMissione), con il tetto a 100.
  function points(missions){
   const tot=missions.reduce((a,m)=>a+m.peso,0)||1;
   const raw=missions.map(m=>m.peso*REGOLE.baseGiornaliera/tot);
@@ -150,13 +153,18 @@ const RPG=(()=>{
   if(!m.tipo)return m;
   const def=REGOLE.missioniTipi[m.tipo];if(!def)return null;
   const v=stepOf(def),nome=v===0&&def.zero?def.zero:def.nome.replace('{v}',v===null?'':Number(v).toLocaleString('it-IT'));
+  const diff=def.passi?(def.diff||REGOLE.diffPassi)[def.passi.indexOf(v)]:def.diff;
   const next=def.passi?def.passi.find((x,i)=>i>def.passi.indexOf(v)&&x!==v):undefined;
-  return {id:m.tipo,tipo:m.tipo,slot:m.slot,nome,peso:def.peso,cat:def.cat,icona:def.icona,cal:def.cal,scaffale:def.scaffale,valore:v,prossimo:next}
+  return {id:m.tipo,tipo:m.tipo,slot:m.slot,nome,peso:def.peso,diff,cat:def.cat,icona:def.icona,cal:def.cal,scaffale:def.scaffale,valore:v,prossimo:next}
  }
  function versionFor(date){return state.versioniMissioni.filter(x=>x.dal<=date).sort((a,b)=>a.dal<b.dal?1:-1)[0]||state.versioniMissioni[0]}
  function missionsFor(date){ // le modifiche valgono dal giorno indicato
-  return points(versionFor(date).missioni.map(expand).filter(Boolean))
+  const list=versionFor(date).missioni.map(expand).filter(Boolean);
+  if(!fixedPoints(date))return points(list);
+  const fatte=state.giorni[date]?.fatte||{}; // una missione spuntata conserva gli XP che valeva in quel momento
+  return list.map(m=>({...m,punti:typeof fatte[m.id]==='number'?fatte[m.id]:REGOLE.puntiMissione[m.diff??m.peso-1]}))
  }
+ const fixedPoints=date=>!!state.puntiDal&&date>=state.puntiDal;
  const penaltyOf=m=>Math.max(1,Math.round(m.punti*REGOLE.penalitaMissione));
 
  // ---------- oggetti equipaggiati ----------
@@ -189,7 +197,7 @@ const RPG=(()=>{
  const log=date=>state.giorni[date]??={fatte:{},esenzione:null,chiusa:false};
  function rawBase(date){ // punti della base senza moltiplicatore
   const g=state.giorni[date];if(!g)return 0;
-  return missionsFor(date).reduce((a,m)=>a+(g.fatte[m.id]?m.punti:0),0)
+  return Math.min(REGOLE.baseGiornaliera,missionsFor(date).reduce((a,m)=>a+(g.fatte[m.id]?m.punti:0),0))
  }
  function dayKind(date){ // valido, neutro (weekend o esenzione), mancato
   const g=state.giorni[date];
@@ -214,13 +222,26 @@ const RPG=(()=>{
  const multFor=n=>(REGOLE.serie.find(s=>n>=s.giorni)||{molt:1}).molt;
  const multOn=date=>multFor(streakUntil(addDays(date,-1))); // serie a inizio giornata
 
+ function capBase(date){ // il tetto di 100 XP si applica nell'ordine in cui le missioni sono state spuntate
+  let room=REGOLE.baseGiornaliera;
+  for(const [id,punti] of Object.entries(state.giorni[date].fatte)){
+   const m=state.registro.find(x=>x.chiave==='base:'+date+':'+id);if(!m||m.punti===undefined)continue;
+   const punt=Math.min(punti,room);room-=punt;
+   if(punt!==m.punti){m.punti=punt;m.importo=Math.round(punt*m.fattore)}
+  }
+ }
  function toggle(missionId,done,date=clock()){
   const g=log(date);
   if(g.chiusa)return {ok:false,motivo:'Giornata già chiusa'};
   const m=missionsFor(date).find(x=>x.id===missionId);if(!m)return {ok:false};
   const key='base:'+date+':'+m.id;
-  if(done){g.fatte[m.id]=true;const r=gain(m.punti,multOn(date),['xp'],m.cat);add(key,{data:date,importo:r.amount,tipo:'base',cat:m.cat,nota:m.nome+r.nota})}
-  else{delete g.fatte[m.id];remove(key)}
+  const fissi=fixedPoints(date);
+  if(done){
+   g.fatte[m.id]??=fissi?m.punti:true;
+   const k=multOn(date),r=gain(m.punti,k,['xp'],m.cat);
+   if(add(key,{data:date,importo:r.amount,tipo:'base',cat:m.cat,nota:m.nome+r.nota})&&fissi)Object.assign(state.registro.at(-1),{punti:m.punti,fattore:k*(1+bonus(['xp'],m.cat))})
+  }else{delete g.fatte[m.id];remove(key)}
+  if(fissi)capBase(date);
   checkMedals(date);checkItems(date);save();return {ok:true}
  }
  function exempt(motivo,date=clock()){
@@ -235,7 +256,7 @@ const RPG=(()=>{
 
  function closeDay(date){ // penalità per le missioni mancate e decadimento
   const g=log(date);if(g.chiusa)return;
-  if(!isRest(date)&&!g.esenzione){
+  if(!isRest(date)&&!g.esenzione&&rawBase(date)<REGOLE.baseGiornaliera){ // al tetto le missioni non fatte non costano nulla
    for(const m of missionsFor(date))if(!g.fatte[m.id]){const r=loss(penaltyOf(m),m.cat);add('malus:'+date+':'+m.id,{data:date,importo:-r.amount,tipo:'penalita',cat:m.cat,nota:m.nome+' mancata'+r.nota})}
   }
   // decadimento: conta i giorni feriali consecutivi senza nessuna missione
@@ -433,7 +454,10 @@ const RPG=(()=>{
   try{state=JSON.parse(localStorage.getItem(KEY))}catch{state=null}
   if(!state||state.versione!==3){state=fresh();seedDemo()}
   state.cambi??={};state.completate??={};state.nuoviRami??=[];state.oggetti??={};state.equip??=[0,0,1,0,0,0,0,0,0,0,0,0];state.nuoviOggetti??=[];
-  alignFirstDay();catchUp();checkItems();state.nuoviOggetti=[];save();return state
+  alignFirstDay();
+  // passaggio agli XP fissi: da oggi, o da domani se oggi c'è già qualcosa di spuntato. I giorni passati non cambiano
+  state.puntiDal??=Object.keys(state.giorni[clock()]?.fatte||{}).length?addDays(clock(),1):clock();
+  catchUp();checkItems();state.nuoviOggetti=[];save();return state
  }
  function save(){try{localStorage.setItem(KEY,JSON.stringify(state))}catch{}}
  function setMissions(missioni,dal=addDays(clock(),1)){ // valgono da domani: niente trucchi a metà giornata
@@ -499,7 +523,7 @@ const RPG=(()=>{
  function newGame(nome){ // partita vera: si parte da zero, senza dati dimostrativi
   const t=clock();
   state={...fresh(),giocatore:nome,inizio:t,saldoIniziale:0,saldiCategorie:[0,0,0,0,0,0],versioniMissioni:[{dal:t,missioni:[]}],
-   inventario:{scudi:0,esenzioniExtra:0,titoli:[],trofei:[]},equip:[0,0,0,0,0,0,0,0,0,0,0,0],completate:{}};
+   inventario:{scudi:0,esenzioniExtra:0,titoli:[],trofei:[]},equip:[0,0,0,0,0,0,0,0,0,0,0,0],completate:{},puntiDal:t};
   save();return state
  }
  function claimBoss(mese=month(clock())){ // premio del boss, una volta per stagione
