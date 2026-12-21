@@ -1,24 +1,20 @@
-# Real Life RPG
+# Real Life RPG · Sorgenti
 
-Apri Blocchi-Traguardi.html nel browser per provare subito il gioco. Funziona offline. Il progetto è un prototipo mobile in italiano, in HTML, CSS e JavaScript puro.
+Gioco in italiano, in HTML, CSS e JavaScript puro. Stato del gioco, regole e guida tecnica sono in PROGETTO.md. Le novità sono nel README.md della cartella principale.
 
-## Per continuare con un’altra AI
+## Modificare il gioco
 
-Carica l’intero ZIP e indica la modifica che vuoi ottenere. Puoi usare questo messaggio.
+1. Modifica i file in `src`. `layout.html` è un modello con segnaposto: va ricostruito prima di aprirlo.
+2. Da questa cartella esegui `python3 build.py` (`py build.py` su Windows). Basta Python 3.8 o successivo.
+3. Esegui i test con `node tests/motore.test.js`.
+4. Apri `dist/sito/index.html` e prova la modifica.
+5. Copia il contenuto di `dist/sito` nella cartella principale del repository e cancella `dist`.
+6. Aggiorna PROGETTO.md e le novità, poi carica su main. GitHub Pages pubblica da solo.
 
-> Leggi README.md e PROGETTO.md. Usa come base il prototipo Real Life RPG allegato. Lavora sui file in src e mantieni lo stile pixel art, i due temi e le sezioni esistenti, salvo mie indicazioni. Dopo le modifiche esegui build.py, verifica le funzioni coinvolte e restituiscimi sia l’HTML autonomo aggiornato sia lo ZIP dei sorgenti. La mia richiesta è …
+`Blocchi-Traguardi.html` è il primo prototipo, tenuto come riferimento visivo. Non contiene le funzioni attuali.
 
-Se il servizio non legge ZIP, estrai il pacchetto e carica Blocchi-Traguardi.html insieme a PROGETTO.md. In quel caso chiedi di lavorare direttamente sull’HTML e restituire un HTML autonomo. Quella modifica andrà poi riportata nei sorgenti separati se vuoi continuare a usarli.
+## Lavorare con un'AI
 
-## Per modificare il codice
+Dalle accesso al repository e usa un messaggio come questo:
 
-1. Estrai lo ZIP e apri la cartella Real-Life-RPG nell’editor.
-2. Modifica i sorgenti in src. Il file layout.html è un modello con segnaposto e va ricostruito prima di aprirlo nel browser.
-3. Dalla cartella del progetto esegui `py build.py` su Windows oppure `python3 build.py` su macOS o Linux. Basta Python 3.8 o successivo, senza pacchetti aggiuntivi.
-4. Apri dist/Real-Life-RPG.html. A ogni modifica ripeti il passaggio 3.
-
-Blocchi-Traguardi.html rimane la copia originale. La ricostruzione scrive solo in dist. Conserva le modifiche in src, perché il contenuto generato in dist viene sostituito.
-
-## Dati
-
-Il pacchetto contiene il codice, i contenuti dimostrativi e le risorse. I salvataggi del browser sono separati. Aprire la copia su un altro dispositivo o da un percorso diverso può avviare una nuova partita. Le sfide personalizzate possono essere trasferite singolarmente dal menu di condivisione del gioco.
+> Leggi sorgenti/PROGETTO.md. Modifica i file in sorgenti/src mantenendo lo stile pixel art e i due temi. Tutti i numeri delle regole stanno in REGOLE. Non far perdere progressi ai giocatori. Dopo la modifica esegui build.py e i test, prova la pagina e aggiorna PROGETTO.md e le novità nel README.md. La mia richiesta è …
