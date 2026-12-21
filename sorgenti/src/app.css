@@ -310,7 +310,6 @@ canvas{image-rendering:pixelated}
 .wardhead a,.wardhead button{flex:0 0 78px;margin:0;font:21px var(--px)}
 .wardhead button{justify-content:end}
 #ward .dressing{height:clamp(220px,32dvh,280px);position:relative;overflow:hidden;padding:0;border-color:#281c1a}
-.oak{width:100%;height:100%;position:absolute}
 .model{position:absolute;height:70%;width:61%;left:19.5%;top:9%;filter:drop-shadow(0 5px #17131d66);pointer-events:none}
 #slots{position:absolute;inset:10% 3%;display:grid;grid-template-columns:23% 23%;grid-template-rows:46% 46%;align-content:space-between;justify-content:space-between}
 #slots button{border:2px solid #17161c;background:#302329ed;box-shadow:inset 0 0 0 2px #946242,0 3px #201822;flex-direction:column;gap:6px;color:#ffefcf;font:19px/1 var(--px);border-radius:4px}
@@ -469,7 +468,6 @@ dialog.creator{width:min(374px,96%);padding:15px;max-height:92dvh;overflow-y:aut
 body:not(.dark) .rComune{--rar:#6c737a}body:not(.dark) .rRaro{--rar:#1f6fb8}body:not(.dark) .rEpico{--rar:#8a3fb5}body:not(.dark) .rLeggendario{--rar:#9a6a00}
 #hint strong[class^=r]{color:var(--rar);display:block}
 #effectsW{margin:12px 0;padding:10px 12px;border:2px solid var(--low);border-radius:4px}
-#effectsW h3{margin:0 0 6px}
 #effectsW .fx{font:600 14px/1.35 Arial,sans-serif;padding:4px 0;border-bottom:1px solid var(--line)}
 #effectsW .fine{margin:8px 0 0}
 #effectsP{margin:8px 2px 0}
@@ -517,3 +515,51 @@ body.gated>*:not(#onlineGate):not(dialog){display:none!important}
 #calTabs .passata{opacity:.65}
 .calStats{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:12px 0;text-align:center}.calStats b{display:flex;justify-content:center;align-items:center;gap:4px;font:normal 26px/1 var(--px);color:var(--accent)}.calStats small{display:block;margin-top:4px;font-size:12px}
 .viziQ .textLink{display:block;margin-top:8px}
+/* Casetta dell'Armadio */
+body:has(#ward:not([hidden])) header{display:none}
+#ward .wardhead{height:54px}
+#ward #racks{margin-bottom:9px}
+#ward .dressing{height:auto;aspect-ratio:144/116;width:calc(100% + 16px);margin:0 -8px;isolation:isolate;border:3px solid #39212a}
+.cottage{position:absolute;inset:0;width:100%;height:100%}
+#ward .model{height:56%;width:52%;left:24%;top:30%;filter:drop-shadow(0 4px #320e2680)}
+#ward .locker{margin-top:11px}
+#ward #options button{min-height:92px;gap:4px}
+#ward #options{margin:8px 0}
+#ward #hint{min-height:0}
+#lampSwitch{position:absolute;left:35.4%;top:19%;transform:translate(-50%,-50%);width:48px;height:52px;padding:0;border:none;background:transparent;box-shadow:none}
+#lampSwitch:focus-visible{outline:2px solid #fff4ad}
+.daylight,body:not(.dark) .snowdrift{display:none}
+body:not(.dark) .daylight{display:inline}
+.pendant{transform-origin:51px 0;animation:swingCab 5s ease-in-out infinite alternate}
+.aura{animation:warmth 3.8s ease-in-out infinite alternate}
+#ward .dim .aura{display:none}
+.dim .pendant{filter:brightness(.5)}
+#ward .dim .cottage{filter:brightness(.72) saturate(.86)}
+#ward .dim .model{filter:brightness(.91)}
+.cottage{transition:filter .36s}
+.snowdrift{animation:drift 5s steps(9) infinite}
+.steam{animation:vapour 3s steps(7) infinite}
+.mote{animation:dustCab 4s steps(13) infinite}
+@keyframes swingCab{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
+@keyframes warmth{from{opacity:.57}to{opacity:1}}
+@keyframes drift{0%{opacity:0}25%,75%{opacity:1}100%{opacity:0;transform:translate(-1px,8px)}}
+@keyframes vapour{0%{opacity:0;transform:translateY(2px)}35%{opacity:.7}100%{opacity:0;transform:translate(1px,-5px)}}
+@keyframes dustCab{0%{opacity:0}35%{opacity:.9}100%{opacity:0;transform:translate(2px,-10px)}}
+@media(prefers-reduced-motion:reduce){#ward *{animation:none!important;transition:none!important}}
+#ward .locker{padding:0 10px 10px}
+#ward #slots{position:static;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto;gap:0;margin:0 -10px;border-bottom:1px solid var(--line)}
+#ward #slots button{position:relative;background:transparent;box-shadow:none;border:0;border-radius:0;color:var(--sub);font:20px/1 var(--px);padding:0;min-width:0;height:46px}
+#ward #slots button[aria-pressed=true]{color:var(--accent)}
+#ward #slots button[aria-pressed=true]:after{content:'';position:absolute;inset:auto 10% -1px;height:3px;background:var(--accent)}
+#ward #slots button:hover{background:var(--pale)}
+#ward #slots button:focus-visible{outline-offset:-3px}
+#ward #options{margin:4px 0 0}
+#ward #hint{margin-top:9px;padding-top:7px}
+@media(max-width:370px){#ward #slots button{font-size:18px}}
+#ward #owned{display:block;text-align:right;margin-top:8px}
+#ward .dname{bottom:2%}
+#effectsW summary{cursor:pointer;font:21px/28px var(--px);color:var(--accent)}
+#ward #effectsW{margin:9px 0 0;padding:7px 10px}
+#ward #saveLook{position:sticky;bottom:calc(84px + env(safe-area-inset-bottom));z-index:2}
+#ward #saveLook:disabled{position:static}
+@media(max-height:700px){#ward .dressing{width:260px;margin:0 auto}}

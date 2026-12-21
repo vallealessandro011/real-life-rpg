@@ -1,7 +1,8 @@
 function nav(){syncR();
  const dressing=location.hash==='#profilo/armadio';
+ const entering=dressing&&one('#ward').hidden;
  one('#ward').hidden=!dressing;
- if(dressing){draft=[...look];paintWard()}else{applyLook(look)}
+ if(dressing){draft=[...look];paintWard();if(entering)enterRoom()}else{applyLook(look)}
 
  const fight=location.hash==='#gruppo/arena';
  one('#battle').hidden=!fight;one('#club').hidden=fight;

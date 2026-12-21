@@ -51,8 +51,8 @@ function renderRack(){
  const index=racks.findIndex(l=>l.includes(slot)),ids=racks[index];
  one('#racks').innerHTML=rackNames.map((name,i)=>'<button class="key" aria-pressed="'+(index===i)+'">'+name+'</button>').join('');
  all('#racks button').forEach((b,i)=>b.onclick=()=>switchSlot(racks[i][0]));
- one('#slots').innerHTML=ids.map(i=>'<button aria-pressed="'+(i===slot)+'">'+gear(i,draft[i],32,true)+slotNames[i]+'</button>').join('');
- all('#slots button').forEach((b,j)=>b.onclick=()=>switchSlot(ids[j]))
+ one('#slots').innerHTML=ids.map(i=>'<button aria-pressed="'+(i===slot)+'">'+slotNames[i]+'</button>').join('');
+ all('#slots button').forEach((b,j)=>b.onclick=()=>{switchSlot(ids[j]);all('#slots button')[j].focus({preventScroll:true})})
 }
 
 clothes[0].push('Sole','Menta','Notte');clothes[1].push('Rubino','Prisma','Bronzo');
@@ -102,14 +102,14 @@ function paintWard(){
  applyLook(draft);
  const v=draft[slot],ok=available(slot,v);
  renderRack();
- one('#slotTitle').textContent=slotNames[slot];
+ one('#options').setAttribute('aria-label',slotNames[slot]);
  one('#owned').textContent=clothes[slot].filter((_,j)=>available(slot,j)).length+' / '+clothes[slot].length+' disponibili';
  one('#options').innerHTML=clothes[slot].map((n,i)=>{
  const owned=available(slot,i);
  const it=itemOf(slot,i);
  return '<button aria-pressed="'+(v===i)+'" class="'+(owned?'':'locked')+(it?' rar r'+it.rarita:'')+'">'+gear(slot,i,37)+n+(it?'<em>'+it.rarita+'</em>':'')+'<small>'+(owned?(look[slot]===i?'In uso':i===0&&[2,3,4,6,10].includes(slot)?'Rimuovi':'Disponibile'):'Da sbloccare')+'</small>'+(owned?'':icon('lock',17))+'</button>'
  }).join('');
- all('#options button').forEach((b,i)=>b.onclick=()=>{draft[slot]=i;paintWard();all('#options button')[i].focus({preventScroll:true})});
+ all('#options button').forEach((b,i)=>b.onclick=()=>{draft[slot]=i;paintWard();tryOn();all('#options button')[i].focus({preventScroll:true})});
  one('#hint').innerHTML=ok?'<strong>'+ (v===look[slot]?'In uso':'Anteprima')+'</strong>'+['Scegli il colore della sciarpa.','Le sfide completate sbloccano nuove tuniche.','La spada è un accessorio estetico.','Indossare lo scudo non consuma le protezioni.','Scegli un copricapo.','Cambia la montatura.','Copri la parte bassa del viso.','Scegli i polsini.','Scegli i pantaloni.','Scegli le calzature.','Abbina i guanti ai polsini.','Cambia la fibbia.'][slot]:'<strong>Anteprima · '+clothes[slot][v]+'</strong>'+(v===1?'Completa la corsa di 5 km entro domenica.':'Completa 30 minuti di inglese per 5 giorni.')+'<a class="textLink" href="#sfide/'+(v-1)+'">Vai alla sfida ›</a>';
  if(!ok&&slot<2&&v>=3){
  const job=catalogue.find(q=>q.custom?.reward===slot*3+v-2);
@@ -129,9 +129,11 @@ one('#saveLook').onclick=()=>{
 };
 one('#undo').onclick=()=>location.hash='profilo';
 function paintEffects(){
- if(!one('#effectsW'))one('#hint').insertAdjacentHTML('afterend','<div id="effectsW"></div>');
+ if(!one('#effectsW'))one('#hint').insertAdjacentHTML('afterend','<details id="effectsW"><summary></summary><div></div></details>');
  const now=RPG.activeEffects(look),next=RPG.activeEffects(draft),changed=draft.some((v,i)=>v!==look[i]);
- one('#effectsW').innerHTML='<h3>Effetti '+(changed?'con questa scelta':'attivi')+'</h3>'+((changed?next:now).map(t=>'<div class="fx">'+t+'</div>').join('')||'<p class="fine">Nessun effetto: indossa un oggetto sbloccato.</p>')+'<p class="fine">Gli effetti valgono sui guadagni da quando indossi l’oggetto. Bonus massimo +'+Math.round(REGOLE.tettoOggetti*100)+'% su ogni guadagno, riduzione massima delle penalità −'+Math.round(REGOLE.tettoRiduzione*100)+'%.</p>'
+ const list=changed?next:now;
+ one('#effectsW summary').textContent='Effetti '+(changed?'con questa scelta':'attivi')+' ('+list.length+')';
+ one('#effectsW div').innerHTML=(list.map(t=>'<div class="fx">'+t+'</div>').join('')||'<p class="fine">Nessun effetto: indossa un oggetto sbloccato.</p>')+'<p class="fine">Gli effetti valgono sui guadagni da quando indossi l’oggetto. Bonus massimo +'+Math.round(REGOLE.tettoOggetti*100)+'% su ogni guadagno, riduzione massima delle penalità −'+Math.round(REGOLE.tettoRiduzione*100)+'%.</p>'
 }
 function syncInventory(){
  if(!one('#looksRow'))one('.stash').insertAdjacentHTML('afterend','<div id="looksRow"></div><p class="fine" id="effectsP"></p>');
@@ -146,3 +148,15 @@ function rewardTag(i){
 }
 cs.slice(0,2).forEach((el,i)=>{el.insertAdjacentHTML('beforeend','<button class="textLink rewardTag"></button><a class="textLink" href="#percorsi/'+(i?'0/2':'1/0')+'">Vedi traguardi ›</a>');rewardTag(i)})
 
+// Casetta dell'Armadio: lampada, entrata e saltello quando si prova un oggetto.
+const roomMotion=()=>!matchMedia('(prefers-reduced-motion: reduce)').matches;
+one('#lampSwitch').onclick=()=>{
+ const off=one('.dressing').classList.toggle('dim');
+ one('#lampSwitch').setAttribute('aria-pressed',String(!off))
+};
+function tryOn(){
+ if(roomMotion())one('.model').animate([{transform:'translateY(0)'},{transform:'translateY(-6px)'},{transform:'translateY(0)'}],{duration:270,easing:'steps(6)'})
+}
+function enterRoom(){
+ if(roomMotion())one('.dressing').animate([{opacity:0,transform:'translateY(18px) scale(.93)'},{opacity:1,transform:'none'}],{duration:480,easing:'cubic-bezier(.15,.7,.25,1)'})
+}

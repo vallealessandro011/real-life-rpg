@@ -72,6 +72,8 @@ Test del motore: `node tests/motore.test.js` (Node 16 o successivo).
 
 ## Oggetti dell’Armadio con effetti
 
+La stanza dell’Armadio è una casetta (svg `.cottage` in layout.html, regole in fondo ad app.css): giorno e notte seguono il tema, la lampada si tocca. Il tasto Salva resta visibile sopra la barra quando l’oggetto è indossabile; gli effetti attivi stanno in un riquadro da aprire.
+
 Gli oggetti sono in `REGOLE.oggetti` (chiave `slot:variante` dell’Armadio). Ognuno ha nome, rarità, effetto e condizione di sblocco.
 
 - **Rarità e forza**: Comune +3%, Raro +7%, Epico +12%, Leggendario +20% (o +8% su tutte le categorie). Le riduzioni delle penalità vanno dal 10% al 25%.
